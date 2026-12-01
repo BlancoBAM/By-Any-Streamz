@@ -1,12 +1,14 @@
 use axum::{
     middleware,
-    routing::{get, post},
+    routing::{get, get_service, post},
     Router,
 };
 use byany_core::SourceResolver;
 use sqlx::sqlite::SqlitePool;
+use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::RwLock;
+use tower_http::services::ServeDir;
 use tracing_subscriber;
 
 mod api;
@@ -58,10 +60,11 @@ async fn main() {
     let app = Router::new()
         .merge(public_routes)
         .merge(protected_routes)
+        .fallback_service(get_service(ServeDir::new(".").append_index_html_on_directories(true)))
         .with_state(state);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
-    tracing::info!("listening on http://0.0.0.0:8080");
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    tracing::info!("listening on http://0.0.0.0:3000");
     axum::serve(listener, app).await.unwrap();
 }
 
