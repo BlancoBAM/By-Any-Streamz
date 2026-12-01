@@ -44,6 +44,7 @@ pub struct AuthResponse {
     pub user_id: Uuid,
     pub username: String,
     pub role: UserRole,
+    pub session: String,
 }
 
 fn session_cookie_value(session: &Session) -> String {
@@ -73,9 +74,18 @@ fn extract_session_cookie(headers: &HeaderMap) -> Option<String> {
     None
 }
 
+fn extract_session_bearer(headers: &HeaderMap) -> Option<String> {
+    let auth = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
+    auth.strip_prefix("Bearer ").map(|t| t.to_string())
+}
+
+fn extract_session(headers: &HeaderMap) -> Option<String> {
+    extract_session_cookie(headers).or_else(|| extract_session_bearer(headers))
+}
+
 pub async fn register(
     State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
+    _headers: HeaderMap,
     Json(payload): Json<RegisterRequest>,
 ) -> Result<(HeaderMap, Json<AuthResponse>), (StatusCode, String)> {
     if payload.password.len() < 4 {
@@ -118,22 +128,25 @@ pub async fn register(
         expires_at: now + chrono::Duration::hours(SESSION_DURATION_HOURS),
     };
 
+    let session_json = session_cookie_value(&session);
+
     let mut response_headers = HeaderMap::new();
     response_headers.insert(
         header::SET_COOKIE,
-        set_cookie_header(SESSION_COOKIE_NAME, &session_cookie_value(&session), SESSION_DURATION_HOURS * 3600),
+        set_cookie_header(SESSION_COOKIE_NAME, &session_json, SESSION_DURATION_HOURS * 3600),
     );
 
     Ok((response_headers, Json(AuthResponse {
         user_id,
         username: payload.username,
         role,
+        session: session_json,
     })))
 }
 
 pub async fn login(
     State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
+    _headers: HeaderMap,
     Json(payload): Json<LoginRequest>,
 ) -> Result<(HeaderMap, Json<AuthResponse>), (StatusCode, String)> {
     let row = sqlx::query_as::<_, (String, String, String, String)>(
@@ -174,16 +187,19 @@ pub async fn login(
         expires_at: Utc::now() + chrono::Duration::hours(SESSION_DURATION_HOURS),
     };
 
+    let session_json = session_cookie_value(&session);
+
     let mut response_headers = HeaderMap::new();
     response_headers.insert(
         header::SET_COOKIE,
-        set_cookie_header(SESSION_COOKIE_NAME, &session_cookie_value(&session), SESSION_DURATION_HOURS * 3600),
+        set_cookie_header(SESSION_COOKIE_NAME, &session_json, SESSION_DURATION_HOURS * 3600),
     );
 
     Ok((response_headers, Json(AuthResponse {
         user_id: session.user_id,
         username,
         role,
+        session: session_json,
     })))
 }
 
@@ -199,21 +215,16 @@ pub async fn auth_middleware(
     mut request: Request,
     next: Next,
 ) -> Response {
-    let session_cookie = extract_session_cookie(&headers);
-
-    let session = if let Some(session_data) = session_cookie {
-        match serde_json::from_str::<Session>(&session_data) {
-            Ok(s) if s.expires_at > Utc::now() => Some(s),
-            _ => None,
-        }
-    } else {
-        None
+    let session_data = match extract_session(&headers) {
+        Some(s) => s,
+        None => return (StatusCode::UNAUTHORIZED, "Unauthorized").into_response(),
     };
 
-    if let Some(session) = session {
-        request.extensions_mut().insert(session);
-        next.run(request).await
-    } else {
-        (StatusCode::UNAUTHORIZED, "Unauthorized").into_response()
-    }
+    let session = match serde_json::from_str::<Session>(&session_data) {
+        Ok(s) if s.expires_at > Utc::now() => s,
+        _ => return (StatusCode::UNAUTHORIZED, "Unauthorized").into_response(),
+    };
+
+    request.extensions_mut().insert(session);
+    next.run(request).await
 }

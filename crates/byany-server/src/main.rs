@@ -41,7 +41,7 @@ async fn main() {
     let protected_routes = Router::new()
         .route("/api/watchlist", get(get_watchlist).post(add_to_watchlist))
         .route("/api/progress", post(update_progress))
-        .route("/api/progress/:id", get(get_progress))
+        .route("/api/progress/{id}", get(get_progress))
         .route("/api/rating", post(add_rating))
         .route("/api/auth/logout", post(logout))
         .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
@@ -50,8 +50,8 @@ async fn main() {
     let public_routes = Router::new()
         .route("/api/health", get(health))
         .route("/api/search", get(search))
-        .route("/api/title/:id", get(title_detail))
-        .route("/api/sources/:id", get(get_sources))
+        .route("/api/title/{id}", get(title_detail))
+        .route("/api/sources/{id}", get(get_sources))
         .route("/api/auth/register", post(register))
         .route("/api/auth/login", post(login));
 
