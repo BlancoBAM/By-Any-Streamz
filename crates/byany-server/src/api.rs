@@ -7,7 +7,8 @@ use byany_common::{Title, WatchlistStatus};
 use byany_core::ResolveResult;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use crate::{AppState, Session};
+use crate::{AppState};
+use crate::auth::Session;
 
 #[derive(Deserialize)]
 pub struct SearchParams {
@@ -220,7 +221,7 @@ pub async fn add_to_watchlist(
 
     Ok(Json(WatchlistEntryResponse {
         tmdb_id: payload.tmdb_id,
-        status: status.to_db_string(),
+        status: status.to_db_string().to_string(),
         added_at: chrono::Utc::now().to_rfc3339(),
     }))
 }

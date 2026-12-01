@@ -5,7 +5,7 @@ mod components;
 mod js;
 mod types;
 
-use components::App;
+pub use components::App;
 
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]

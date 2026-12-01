@@ -6,21 +6,19 @@ use byany_common::{Title, TitleKind, UserRole, WatchlistStatus};
 
 pub async fn get_user_by_id(db: &SqlitePool, user_id: Uuid) -> Result<Option<UserRow>, sqlx::Error> {
     let id_str = user_id.to_string();
-    sqlx::query_as!(
-        UserRow,
+    sqlx::query_as::<_, UserRow>(
         "SELECT id, username, email, password_hash, role, parent_pin, trakt_token, created_at FROM users WHERE id = ?",
-        id_str
     )
+    .bind(id_str)
     .fetch_optional(db)
     .await
 }
 
 pub async fn get_user_by_username(db: &SqlitePool, username: &str) -> Result<Option<UserRow>, sqlx::Error> {
-    sqlx::query_as!(
-        UserRow,
+    sqlx::query_as::<_, UserRow>(
         "SELECT id, username, email, password_hash, role, parent_pin, trakt_token, created_at FROM users WHERE username = ?",
-        username
     )
+    .bind(username)
     .fetch_optional(db)
     .await
 }
@@ -39,11 +37,10 @@ pub struct UserRow {
 
 pub async fn get_profiles_for_user(db: &SqlitePool, user_id: Uuid) -> Result<Vec<ProfileRow>, sqlx::Error> {
     let id_str = user_id.to_string();
-    sqlx::query_as!(
-        ProfileRow,
+    sqlx::query_as::<_, ProfileRow>(
         "SELECT id, user_id, name, is_kids, pin, created_at FROM profiles WHERE user_id = ?",
-        id_str
     )
+    .bind(id_str)
     .fetch_all(db)
     .await
 }
@@ -60,22 +57,20 @@ pub struct ProfileRow {
 
 pub async fn search_titles(db: &SqlitePool, query: &str) -> Result<Vec<TitleRow>, sqlx::Error> {
     let like_pattern = format!("%{}%", query);
-    sqlx::query_as!(
-        TitleRow,
+    sqlx::query_as::<_, TitleRow>(
         "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE title LIKE ? LIMIT 20",
-        like_pattern
     )
+    .bind(like_pattern)
     .fetch_all(db)
     .await
 }
 
 pub async fn get_title_by_id(db: &SqlitePool, tmdb_id: u32) -> Result<Option<TitleRow>, sqlx::Error> {
     let id = tmdb_id as i64;
-    sqlx::query_as!(
-        TitleRow,
+    sqlx::query_as::<_, TitleRow>(
         "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE tmdb_id = ?",
-        id
     )
+    .bind(id)
     .fetch_optional(db)
     .await
 }
@@ -121,22 +116,16 @@ impl From<TitleRow> for Title {
 
 pub async fn get_watchlist(db: &SqlitePool, user_id: Uuid) -> Result<Vec<WatchlistRow>, sqlx::Error> {
     let id_str = user_id.to_string();
-    sqlx::query_as!(
-        WatchlistRow,
+    sqlx::query_as::<_, WatchlistRow>(
         "SELECT user_id, tmdb_id, status, added_at FROM watchlist WHERE user_id = ?",
-        id_str
     )
+    .bind(id_str)
     .fetch_all(db)
     .await
 }
 
 fn watchlist_status_to_db(status: WatchlistStatus) -> String {
-    match status {
-        WatchlistStatus::PlanToWatch => "plan_to_watch",
-        WatchlistStatus::Watching => "watching",
-        WatchlistStatus::Completed => "completed",
-        WatchlistStatus::Dropped => "dropped",
-    }.to_string()
+    status.to_db_string().to_string()
 }
 
 pub async fn add_to_watchlist(db: &SqlitePool, user_id: Uuid, tmdb_id: u32, status: WatchlistStatus) -> Result<(), sqlx::Error> {
@@ -144,13 +133,13 @@ pub async fn add_to_watchlist(db: &SqlitePool, user_id: Uuid, tmdb_id: u32, stat
     let tmdb_id_i64 = tmdb_id as i64;
     let status_str = watchlist_status_to_db(status);
     let added_at = Utc::now().to_rfc3339();
-    sqlx::query!(
+    sqlx::query(
         "INSERT OR REPLACE INTO watchlist (user_id, tmdb_id, status, added_at) VALUES (?, ?, ?, ?)",
-        user_id_str,
-        tmdb_id_i64,
-        status_str,
-        added_at
     )
+    .bind(user_id_str)
+    .bind(tmdb_id_i64)
+    .bind(status_str)
+    .bind(added_at)
     .execute(db)
     .await?;
     Ok(())
@@ -159,11 +148,11 @@ pub async fn add_to_watchlist(db: &SqlitePool, user_id: Uuid, tmdb_id: u32, stat
 pub async fn remove_from_watchlist(db: &SqlitePool, user_id: Uuid, tmdb_id: u32) -> Result<(), sqlx::Error> {
     let user_id_str = user_id.to_string();
     let tmdb_id_i64 = tmdb_id as i64;
-    sqlx::query!(
+    sqlx::query(
         "DELETE FROM watchlist WHERE user_id = ? AND tmdb_id = ?",
-        user_id_str,
-        tmdb_id_i64
     )
+    .bind(user_id_str)
+    .bind(tmdb_id_i64)
     .execute(db)
     .await?;
     Ok(())
@@ -193,21 +182,21 @@ pub async fn update_progress(
     let position_sec_i64 = position_sec as i64;
     let duration_sec_i64 = duration_sec.map(|d| d as i64);
     let updated_at = Utc::now().to_rfc3339();
-    sqlx::query!(
+    sqlx::query(
         "INSERT INTO progress (user_id, tmdb_id, season, episode, position_sec, duration_sec, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_id, tmdb_id, season, episode) DO UPDATE SET
            position_sec = excluded.position_sec,
            duration_sec = excluded.duration_sec,
            updated_at = excluded.updated_at",
-        user_id_str,
-        tmdb_id_i64,
-        season_i64,
-        episode_i64,
-        position_sec_i64,
-        duration_sec_i64,
-        updated_at
     )
+    .bind(user_id_str)
+    .bind(tmdb_id_i64)
+    .bind(season_i64)
+    .bind(episode_i64)
+    .bind(position_sec_i64)
+    .bind(duration_sec_i64)
+    .bind(updated_at)
     .execute(db)
     .await?;
     Ok(())
@@ -216,12 +205,11 @@ pub async fn update_progress(
 pub async fn get_progress(db: &SqlitePool, user_id: Uuid, tmdb_id: u32) -> Result<Vec<ProgressRow>, sqlx::Error> {
     let user_id_str = user_id.to_string();
     let tmdb_id_i64 = tmdb_id as i64;
-    sqlx::query_as!(
-        ProgressRow,
+    sqlx::query_as::<_, ProgressRow>(
         "SELECT user_id, tmdb_id, season, episode, position_sec, duration_sec, updated_at FROM progress WHERE user_id = ? AND tmdb_id = ?",
-        user_id_str,
-        tmdb_id_i64
     )
+    .bind(user_id_str)
+    .bind(tmdb_id_i64)
     .fetch_all(db)
     .await
 }
@@ -245,13 +233,13 @@ pub async fn add_rating(db: &SqlitePool, user_id: Uuid, tmdb_id: u32, score: u8)
     let tmdb_id_i64 = tmdb_id as i64;
     let score_i64 = score as i64;
     let rated_at = Utc::now().to_rfc3339();
-    sqlx::query!(
+    sqlx::query(
         "INSERT OR REPLACE INTO ratings (user_id, tmdb_id, score, rated_at) VALUES (?, ?, ?, ?)",
-        user_id_str,
-        tmdb_id_i64,
-        score_i64,
-        rated_at
     )
+    .bind(user_id_str)
+    .bind(tmdb_id_i64)
+    .bind(score_i64)
+    .bind(rated_at)
     .execute(db)
     .await?;
     Ok(())
@@ -260,12 +248,11 @@ pub async fn add_rating(db: &SqlitePool, user_id: Uuid, tmdb_id: u32, score: u8)
 pub async fn get_rating(db: &SqlitePool, user_id: Uuid, tmdb_id: u32) -> Result<Option<RatingRow>, sqlx::Error> {
     let user_id_str = user_id.to_string();
     let tmdb_id_i64 = tmdb_id as i64;
-    sqlx::query_as!(
-        RatingRow,
+    sqlx::query_as::<_, RatingRow>(
         "SELECT user_id, tmdb_id, score, rated_at FROM ratings WHERE user_id = ? AND tmdb_id = ?",
-        user_id_str,
-        tmdb_id_i64
     )
+    .bind(user_id_str)
+    .bind(tmdb_id_i64)
     .fetch_optional(db)
     .await
 }
@@ -280,12 +267,11 @@ pub struct RatingRow {
 
 pub async fn get_source_prefs(db: &SqlitePool, user_id: Uuid, content_type: &str) -> Result<Option<SourcePrefRow>, sqlx::Error> {
     let user_id_str = user_id.to_string();
-    sqlx::query_as!(
-        SourcePrefRow,
+    sqlx::query_as::<_, SourcePrefRow>(
         "SELECT user_id, content_type, ordered_sources FROM source_prefs WHERE user_id = ? AND content_type = ?",
-        user_id_str,
-        content_type
     )
+    .bind(user_id_str)
+    .bind(content_type)
     .fetch_optional(db)
     .await
 }
@@ -293,12 +279,12 @@ pub async fn get_source_prefs(db: &SqlitePool, user_id: Uuid, content_type: &str
 pub async fn set_source_prefs(db: &SqlitePool, user_id: Uuid, content_type: &str, ordered_sources: Vec<String>) -> Result<(), sqlx::Error> {
     let user_id_str = user_id.to_string();
     let json = serde_json::to_string(&ordered_sources).unwrap_or_else(|_| "[]".to_string());
-    sqlx::query!(
+    sqlx::query(
         "INSERT OR REPLACE INTO source_prefs (user_id, content_type, ordered_sources) VALUES (?, ?, ?)",
-        user_id_str,
-        content_type,
-        json
     )
+    .bind(user_id_str)
+    .bind(content_type)
+    .bind(json)
     .execute(db)
     .await?;
     Ok(())
@@ -312,9 +298,8 @@ pub struct SourcePrefRow {
 }
 
 pub async fn get_source_health(db: &SqlitePool) -> Result<Vec<SourceHealthRow>, sqlx::Error> {
-    sqlx::query_as!(
-        SourceHealthRow,
-        "SELECT provider, success_count, fail_count, avg_latency_ms, last_checked FROM source_health"
+    sqlx::query_as::<_, SourceHealthRow>(
+        "SELECT provider, success_count, fail_count, avg_latency_ms, last_checked FROM source_health",
     )
     .fetch_all(db)
     .await
@@ -330,7 +315,7 @@ pub async fn update_source_health(
     let fail_i64 = if success { 0 } else { 1 };
     let latency_ms_i64 = latency_ms as i64;
     let now = Utc::now().to_rfc3339();
-    sqlx::query!(
+    sqlx::query(
         "INSERT INTO source_health (provider, success_count, fail_count, avg_latency_ms, last_checked)
          VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(provider) DO UPDATE SET
@@ -338,16 +323,16 @@ pub async fn update_source_health(
            fail_count = fail_count + ?,
            avg_latency_ms = (avg_latency_ms + ?) / 2,
            last_checked = ?",
-        provider,
-        success_i64,
-        fail_i64,
-        latency_ms_i64,
-        now,
-        success_i64,
-        fail_i64,
-        latency_ms_i64,
-        now
     )
+    .bind(provider)
+    .bind(success_i64)
+    .bind(fail_i64)
+    .bind(latency_ms_i64)
+    .bind(now.clone())
+    .bind(success_i64)
+    .bind(fail_i64)
+    .bind(latency_ms_i64)
+    .bind(now.clone())
     .execute(db)
     .await?;
     Ok(())

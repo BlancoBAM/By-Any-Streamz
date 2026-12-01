@@ -81,11 +81,16 @@ fn PlayerPage() -> impl IntoView {
         let navigate = use_navigate();
         let _ = navigate(&format!("/title/{}", id()), Default::default());
     };
-    
+
+    let handle_player_close = move |_| {
+        let navigate = use_navigate();
+        let _ = navigate(&format!("/title/{}", id()), Default::default());
+    };
+
     view! {
         <div class="app">
-            <Show when=move || loading.get() fallback=|| view! { <div class="loading">"Loading player..."</div> }>
-                <Show when=move || source_url.get().is_some() fallback=|| view! { 
+            <Show when=move || loading.get() fallback=move || view! { <div class="loading">"Loading player..."</div> }>
+                <Show when=move || source_url.get().is_some() fallback=move || view! { 
                     <div class="player-error">
                         {move || error.get().unwrap_or_else(|| "No source available".to_string())}
                         <button class="btn btn-red" on:click=handle_close>"Back"</button>
@@ -94,7 +99,7 @@ fn PlayerPage() -> impl IntoView {
                     {move || source_url.get().map(|url| view! {
                         <Player 
                             src=url 
-                            on_close=Callback::new(handle_close)
+                            on_close=Callback::new(handle_player_close)
                         />
                     })}
                 </Show>

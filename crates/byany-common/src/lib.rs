@@ -128,6 +128,33 @@ impl std::fmt::Display for Mood {
     }
 }
 
+impl std::fmt::Display for UserRole {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            UserRole::Admin => write!(f, "admin"),
+            UserRole::Adult => write!(f, "adult"),
+            UserRole::Kids => write!(f, "kids"),
+        }
+    }
+}
+
+impl WatchlistStatus {
+    pub fn to_db_string(&self) -> &'static str {
+        match self {
+            WatchlistStatus::PlanToWatch => "plan_to_watch",
+            WatchlistStatus::Watching => "watching",
+            WatchlistStatus::Completed => "completed",
+            WatchlistStatus::Dropped => "dropped",
+        }
+    }
+}
+
+impl std::fmt::Display for WatchlistStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.to_db_string())
+    }
+}
+
 /// A resolved stream source candidate.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SourceCandidate {

@@ -1,0 +1,7 @@
+.git
+.DS_Store
+target/
+data/
+*.sqlite
+Cargo.lock
+.sqlx

@@ -1,6 +1,6 @@
 use axum::{
     extract::{State, Request},
-    http::StatusCode,
+    http::{header, HeaderMap, StatusCode, HeaderValue},
     middleware::Next,
     response::{IntoResponse, Response},
     Json,
@@ -9,7 +9,6 @@ use bcrypt::{hash, verify, DEFAULT_COST};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tower_cookies::{Cookie, Cookies};
 use uuid::Uuid;
 
 use crate::AppState;
@@ -47,10 +46,38 @@ pub struct AuthResponse {
     pub role: UserRole,
 }
 
+fn session_cookie_value(session: &Session) -> String {
+    serde_json::to_string(session).unwrap_or_default()
+}
+
+fn set_cookie_header(name: &str, value: &str, max_age: i64) -> HeaderValue {
+    let mut cookie = format!("{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}", name, value, max_age);
+    HeaderValue::from_str(&cookie).expect("valid cookie header value")
+}
+
+fn clear_cookie_header(name: &str) -> HeaderValue {
+    HeaderValue::from_str(&format!("{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=0", name, ""))
+        .expect("valid cookie header value")
+}
+
+fn extract_session_cookie(headers: &HeaderMap) -> Option<String> {
+    let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
+    for part in cookie_header.split(';') {
+        let part = part.trim();
+        if let Some((eq_name, eq_value)) = part.split_once('=') {
+            if eq_name.trim() == SESSION_COOKIE_NAME {
+                return Some(eq_value.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
 pub async fn register(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(payload): Json<RegisterRequest>,
-) -> Result<Json<AuthResponse>, (StatusCode, String)> {
+) -> Result<(HeaderMap, Json<AuthResponse>), (StatusCode, String)> {
     if payload.password.len() < 4 {
         return Err((StatusCode::BAD_REQUEST, "Password must be at least 4 characters".into()));
     }
@@ -71,7 +98,7 @@ pub async fn register(
     .bind(&payload.username)
     .bind(&payload.email)
     .bind(&password_hash)
-    .bind(role.to_string().to_lowercase())
+    .bind(role.to_string())
     .bind(now.to_rfc3339())
     .execute(&state.db)
     .await
@@ -90,26 +117,29 @@ pub async fn register(
         role,
         expires_at: now + chrono::Duration::hours(SESSION_DURATION_HOURS),
     };
-    set_session_cookie(&session).map_err(|e| {
-        tracing::error!("Session cookie error: {}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Failed to create session".into())
-    })?;
 
-    Ok(Json(AuthResponse {
+    let mut response_headers = HeaderMap::new();
+    response_headers.insert(
+        header::SET_COOKIE,
+        set_cookie_header(SESSION_COOKIE_NAME, &session_cookie_value(&session), SESSION_DURATION_HOURS * 3600),
+    );
+
+    Ok((response_headers, Json(AuthResponse {
         user_id,
         username: payload.username,
         role,
-    }))
+    })))
 }
 
 pub async fn login(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(payload): Json<LoginRequest>,
-) -> Result<Json<AuthResponse>, (StatusCode, String)> {
-    let user = sqlx::query!(
+) -> Result<(HeaderMap, Json<AuthResponse>), (StatusCode, String)> {
+    let row = sqlx::query_as::<_, (String, String, String, String)>(
         "SELECT id, username, password_hash, role FROM users WHERE username = ?",
-        payload.username
     )
+    .bind(&payload.username)
     .fetch_optional(&state.db)
     .await
     .map_err(|e| {
@@ -118,7 +148,9 @@ pub async fn login(
     })?
     .ok_or((StatusCode::UNAUTHORIZED, "Invalid credentials".into()))?;
 
-    let valid = verify(&payload.password, &user.password_hash).map_err(|e| {
+    let (_user_id, username, password_hash, role_str) = row;
+
+    let valid = verify(&payload.password, &password_hash).map_err(|e| {
         tracing::error!("bcrypt verify error: {}", e);
         (StatusCode::INTERNAL_SERVER_ERROR, "Authentication error".into())
     })?;
@@ -127,49 +159,50 @@ pub async fn login(
         return Err((StatusCode::UNAUTHORIZED, "Invalid credentials".into()));
     }
 
-    let role = match user.role.as_str() {
+    let role = match role_str.as_str() {
         "admin" => UserRole::Admin,
         "kids" => UserRole::Kids,
         _ => UserRole::Adult,
     };
 
+    let user_id = Uuid::parse_str(&_user_id).expect("valid UUID in DB");
+
     let session = Session {
-        user_id: Uuid::parse_str(&user.id).unwrap(),
-        username: user.username.clone(),
+        user_id,
+        username: username.clone(),
         role,
         expires_at: Utc::now() + chrono::Duration::hours(SESSION_DURATION_HOURS),
     };
-    set_session_cookie(&session).map_err(|e| {
-        tracing::error!("Session cookie error: {}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Failed to create session".into())
-    })?;
 
-    Ok(Json(AuthResponse {
+    let mut response_headers = HeaderMap::new();
+    response_headers.insert(
+        header::SET_COOKIE,
+        set_cookie_header(SESSION_COOKIE_NAME, &session_cookie_value(&session), SESSION_DURATION_HOURS * 3600),
+    );
+
+    Ok((response_headers, Json(AuthResponse {
         user_id: session.user_id,
-        username: user.username,
+        username,
         role,
-    }))
+    })))
 }
 
-pub async fn logout(cookies: Cookies) -> impl IntoResponse {
-    let mut cookie = Cookie::new(SESSION_COOKIE_NAME, "");
-    cookie.set_path("/");
-    cookie.set_max_age(tower_cookies::cookie::time::Duration::seconds(0));
-    cookies.add(cookie);
-    StatusCode::OK
+pub async fn logout() -> Result<HeaderMap, (StatusCode, String)> {
+    let mut headers = HeaderMap::new();
+    headers.insert(header::SET_COOKIE, clear_cookie_header(SESSION_COOKIE_NAME));
+    Ok(headers)
 }
 
 pub async fn auth_middleware(
     State(_state): State<Arc<AppState>>,
-    cookies: Cookies,
+    headers: HeaderMap,
     mut request: Request,
     next: Next,
 ) -> Response {
-    let session_cookie = cookies.get(SESSION_COOKIE_NAME);
+    let session_cookie = extract_session_cookie(&headers);
 
-    let session = if let Some(cookie) = session_cookie {
-        let session_data = cookie.value();
-        match serde_json::from_str::<Session>(session_data) {
+    let session = if let Some(session_data) = session_cookie {
+        match serde_json::from_str::<Session>(&session_data) {
             Ok(s) if s.expires_at > Utc::now() => Some(s),
             _ => None,
         }
@@ -183,14 +216,4 @@ pub async fn auth_middleware(
     } else {
         (StatusCode::UNAUTHORIZED, "Unauthorized").into_response()
     }
-}
-
-fn set_session_cookie(session: &Session) -> Result<Cookie<'static>, serde_json::Error> {
-    let value = serde_json::to_string(session)?;
-    let mut cookie = Cookie::new(SESSION_COOKIE_NAME, value);
-    cookie.set_path("/");
-    cookie.set_http_only(true);
-    cookie.set_same_site(tower_cookies::cookie::SameSite::Lax);
-    cookie.set_max_age(tower_cookies::cookie::time::Duration::hours(SESSION_DURATION_HOURS));
-    Ok(cookie)
 }

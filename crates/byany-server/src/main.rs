@@ -7,7 +7,6 @@ use byany_core::SourceResolver;
 use sqlx::sqlite::SqlitePool;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use tower_cookies::CookieManagerLayer;
 use tracing_subscriber;
 
 mod api;
@@ -59,7 +58,6 @@ async fn main() {
     let app = Router::new()
         .merge(public_routes)
         .merge(protected_routes)
-        .layer(CookieManagerLayer::new())
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:8080").await.unwrap();
