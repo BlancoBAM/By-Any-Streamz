@@ -1,6 +1,6 @@
+use crate::types::SearchResult;
 use leptos::*;
 use leptos_router::*;
-use crate::types::SearchResult;
 
 #[component]
 pub fn Card(children: Children) -> impl IntoView {
@@ -51,15 +51,17 @@ pub fn SkeletonMovie() -> impl IntoView {
 
 #[component]
 pub fn SkeletonGrid(count: usize) -> impl IntoView {
-    let items: Vec<_> = (0..count).map(|_| {
-        view! {
-            <div class="skeleton-movie">
-                <div class="skeleton-poster"></div>
-                <div class="skeleton-text wide"></div>
-                <div class="skeleton-text narrow"></div>
-            </div>
-        }
-    }).collect();
+    let items: Vec<_> = (0..count)
+        .map(|_| {
+            view! {
+                <div class="skeleton-movie">
+                    <div class="skeleton-poster"></div>
+                    <div class="skeleton-text wide"></div>
+                    <div class="skeleton-text narrow"></div>
+                </div>
+            }
+        })
+        .collect();
     view! {
         <div class="skeleton-grid">
             {items}
@@ -67,8 +69,8 @@ pub fn SkeletonGrid(count: usize) -> impl IntoView {
     }
 }
 
-use leptos::*;
 use leptos::MaybeSignal;
+use leptos::*;
 
 #[component]
 pub fn Button(
@@ -94,10 +96,7 @@ pub fn Button(
 }
 
 #[component]
-pub fn Badge(
-    #[prop(optional)] class: Option<&'static str>,
-    children: Children,
-) -> impl IntoView {
+pub fn Badge(#[prop(optional)] class: Option<&'static str>, children: Children) -> impl IntoView {
     let cls = class.unwrap_or("badge");
     view! {
         <span class=cls>
@@ -133,14 +132,20 @@ pub fn Dialog(
 
 #[component]
 pub fn MovieCard(movie: SearchResult) -> impl IntoView {
-            let poster_path = movie.poster_path.clone().unwrap_or_default();
-            let poster = if poster_path.is_empty() {
-                crate::types::poster_url(None, "w500")
-            } else {
-                crate::types::poster_url(Some(&poster_path), "w500")
-            };
-    let rating = movie.rating.map(|r| format!("{:.1}", r)).unwrap_or_else(|| "N/A".to_string());
-    let year = movie.release_year.map(|y| y.to_string()).unwrap_or_default();
+    let poster_path = movie.poster_path.clone().unwrap_or_default();
+    let poster = if poster_path.is_empty() {
+        crate::types::poster_url(None, "w500")
+    } else {
+        crate::types::poster_url(Some(&poster_path), "w500")
+    };
+    let rating = movie
+        .rating
+        .map(|r| format!("{:.1}", r))
+        .unwrap_or_else(|| "N/A".to_string());
+    let year = movie
+        .release_year
+        .map(|y| y.to_string())
+        .unwrap_or_default();
     let kind = movie.kind.clone();
 
     view! {

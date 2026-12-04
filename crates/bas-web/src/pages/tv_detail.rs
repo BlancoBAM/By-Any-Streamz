@@ -1,16 +1,20 @@
+use crate::ThemeState;
+use crate::api::{fetch_sources, fetch_title_detail};
+use crate::types::TitleDetail;
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::types::TitleDetail;
-use crate::api::{fetch_title_detail, fetch_sources};
-use crate::ThemeState;
 
 #[component]
 pub fn TvDetail() -> impl IntoView {
     let theme = use_context::<ThemeState>().expect("theme context");
     let params = use_params_map();
     let id = move || {
-        params.get().get("id").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0)
+        params
+            .get()
+            .get("id")
+            .and_then(|v| v.parse::<u32>().ok())
+            .unwrap_or(0)
     };
 
     let (detail, set_detail) = create_signal::<Option<TitleDetail>>(None);
@@ -23,7 +27,9 @@ pub fn TvDetail() -> impl IntoView {
 
     let load = move |_| {
         let id_val = id();
-        if id_val == 0 { return; }
+        if id_val == 0 {
+            return;
+        }
         set_loading.set(true);
         set_error.set(None);
 
@@ -58,12 +64,32 @@ pub fn TvDetail() -> impl IntoView {
         set_play_url.set(None);
     };
 
-    let rating = move || detail.get().unwrap_or_default().rating.map(|r| format!("{:.1}", r)).unwrap_or_else(|| "N/A".to_string());
-    let year = move || detail.get().unwrap_or_default().release_year.map(|y| y.to_string()).unwrap_or_default();
+    let rating = move || {
+        detail
+            .get()
+            .unwrap_or_default()
+            .rating
+            .map(|r| format!("{:.1}", r))
+            .unwrap_or_else(|| "N/A".to_string())
+    };
+    let year = move || {
+        detail
+            .get()
+            .unwrap_or_default()
+            .release_year
+            .map(|y| y.to_string())
+            .unwrap_or_default()
+    };
 
     let genre_badges = move || {
         let d = detail.get().unwrap_or_default();
-        d.genres.iter().map(|g| { let g = g.clone(); view! { <Badge>{g}</Badge> } }).collect::<Vec<_>>()
+        d.genres
+            .iter()
+            .map(|g| {
+                let g = g.clone();
+                view! { <Badge>{g}</Badge> }
+            })
+            .collect::<Vec<_>>()
     };
 
     let source_list = move || {
@@ -93,15 +119,17 @@ pub fn TvDetail() -> impl IntoView {
     };
 
     let episode_cards = move || {
-        (1..=8).map(|ep| {
-            view! {
-                <div class="episode-card">
-                    <div class="episode-thumb"></div>
-                    <div class="episode-number">{format!("E{}", ep)}</div>
-                    <div class="episode-title">{format!("Episode {}", ep)}</div>
-                </div>
-            }
-        }).collect::<Vec<_>>()
+        (1..=8)
+            .map(|ep| {
+                view! {
+                    <div class="episode-card">
+                        <div class="episode-thumb"></div>
+                        <div class="episode-number">{format!("E{}", ep)}</div>
+                        <div class="episode-title">{format!("Episode {}", ep)}</div>
+                    </div>
+                }
+            })
+            .collect::<Vec<_>>()
     };
 
     view! {

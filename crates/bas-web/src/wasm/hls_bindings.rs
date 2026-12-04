@@ -1,6 +1,6 @@
-use wasm_bindgen::prelude::*;
-use wasm_bindgen::JsValue;
 use js_sys;
+use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::*;
 use web_sys;
 
 /// HLS.js bindings - accessed dynamically via js_sys

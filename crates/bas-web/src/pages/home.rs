@@ -1,9 +1,9 @@
+use crate::ThemeState;
+use crate::api::fetch_trending;
+use crate::types::SearchResult;
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::types::SearchResult;
-use crate::api::fetch_trending;
-use crate::ThemeState;
 
 #[component]
 pub fn Home() -> impl IntoView {
@@ -29,29 +29,36 @@ pub fn Home() -> impl IntoView {
     });
 
     let movie_list = move || {
-        movies.get().into_iter().map(|m| {
-            let poster_path = m.poster_path.clone().unwrap_or_default();
-            let poster = if poster_path.is_empty() {
-                crate::types::poster_url(None, "w500")
-            } else {
-                crate::types::poster_url(Some(&poster_path), "w500")
-            };
-            let rating = m.rating.map(|r| format!("{:.1}", r)).unwrap_or_else(|| "N/A".to_string());
-            let year = m.release_year.map(|y| y.to_string()).unwrap_or_default();
-            view! {
-                <div class="movie-card">
-                    <div class="movie-poster">
-                        <img src=poster alt=format!("{} poster", m.title) />
-                        <div class="movie-kind-badge">{m.kind}</div>
-                        <div class="movie-rating-badge">{rating}</div>
+        movies
+            .get()
+            .into_iter()
+            .map(|m| {
+                let poster_path = m.poster_path.clone().unwrap_or_default();
+                let poster = if poster_path.is_empty() {
+                    crate::types::poster_url(None, "w500")
+                } else {
+                    crate::types::poster_url(Some(&poster_path), "w500")
+                };
+                let rating = m
+                    .rating
+                    .map(|r| format!("{:.1}", r))
+                    .unwrap_or_else(|| "N/A".to_string());
+                let year = m.release_year.map(|y| y.to_string()).unwrap_or_default();
+                view! {
+                    <div class="movie-card">
+                        <div class="movie-poster">
+                            <img src=poster alt=format!("{} poster", m.title) />
+                            <div class="movie-kind-badge">{m.kind}</div>
+                            <div class="movie-rating-badge">{rating}</div>
+                        </div>
+                        <div class="movie-info">
+                            <div class="movie-title">{m.title}</div>
+                            <div class="movie-year">{year}</div>
+                        </div>
                     </div>
-                    <div class="movie-info">
-                        <div class="movie-title">{m.title}</div>
-                        <div class="movie-year">{year}</div>
-                    </div>
-                </div>
-            }
-        }).collect::<Vec<_>>()
+                }
+            })
+            .collect::<Vec<_>>()
     };
 
     view! {

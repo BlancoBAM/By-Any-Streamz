@@ -1,17 +1,18 @@
+use crate::api::{fetch_title_detail, fetch_watchlist, remove_from_watchlist};
+use crate::format_year;
+use crate::poster_url;
+use crate::types::{TitleDetail, WatchlistEntry};
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::api::{fetch_watchlist, remove_from_watchlist, fetch_title_detail};
-use crate::types::{WatchlistEntry, TitleDetail};
-use crate::poster_url;
-use crate::format_year;
 
 #[component]
 pub fn Watchlist() -> impl IntoView {
     let (watchlist, set_watchlist) = create_signal(Vec::<WatchlistEntry>::new());
     let (loading, set_loading) = create_signal(true);
     let (error, set_error) = create_signal(None::<String>);
-    let (details, set_details) = create_signal(std::collections::HashMap::<u32, TitleDetail>::new());
+    let (details, set_details) =
+        create_signal(std::collections::HashMap::<u32, TitleDetail>::new());
 
     // Fetch watchlist on mount
     create_effect(move |_| {
@@ -23,7 +24,9 @@ pub fn Watchlist() -> impl IntoView {
                     // Fetch details for each item
                     for entry in &watchlist.get() {
                         if let Ok(Some(detail)) = fetch_title_detail(entry.tmdb_id).await {
-                            set_details.update(|map| { map.insert(entry.tmdb_id, detail); });
+                            set_details.update(|map| {
+                                map.insert(entry.tmdb_id, detail);
+                            });
                         }
                     }
                 }

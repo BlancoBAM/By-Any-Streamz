@@ -1,12 +1,15 @@
+use crate::MOODS;
+use crate::api::{
+    fetch_continue_watching, fetch_general_recommendations, fetch_genre_recommendations,
+    fetch_mood_recommendations, get_mood, set_mood,
+};
+use crate::format_year;
+use crate::poster_url;
+use crate::types::{MoodRequest, RecommendationResponse};
+use crate::ui::*;
+use bas_common::Mood;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::api::{fetch_mood_recommendations, fetch_genre_recommendations, fetch_general_recommendations, fetch_continue_watching, get_mood, set_mood};
-use crate::types::{RecommendationResponse, MoodRequest};
-use crate::poster_url;
-use crate::format_year;
-use crate::MOODS;
-use bas_common::Mood;
 
 #[component]
 pub fn Recommendations() -> impl IntoView {
@@ -87,7 +90,9 @@ pub fn Recommendations() -> impl IntoView {
     let handle_mood_select = move |mood: Mood| {
         set_selected_mood.set(Some(mood));
         spawn_local(async move {
-            let req = MoodRequest { mood: mood.to_string() };
+            let req = MoodRequest {
+                mood: mood.to_string(),
+            };
             if let Err(e) = set_mood(req).await {
                 set_error.set(Some(e));
             } else {

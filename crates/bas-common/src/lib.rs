@@ -1,6 +1,6 @@
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use chrono::{DateTime, Utc};
 
 /// Kind of title (movie or series).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -306,8 +306,8 @@ pub struct Recommendation {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum RecommendationReason {
     Mood(Mood),
-    Genre(String), // "Based on your high ratings in {genre}"
-    SimilarTo(u32), // "Because you rated {title} highly"
+    Genre(String),    // "Based on your high ratings in {genre}"
+    SimilarTo(u32),   // "Because you rated {title} highly"
     ContinueWatching, // "Continue watching"
-    Trending, // "Trending now"
+    Trending,         // "Trending now"
 }

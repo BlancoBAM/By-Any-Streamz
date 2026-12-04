@@ -1,8 +1,8 @@
+use crate::api::{api_login, api_register};
+use crate::types::{AuthRequest, LoginRequest};
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::api::{api_register, api_login};
-use crate::types::{AuthRequest, LoginRequest};
 
 #[component]
 pub fn Auth() -> impl IntoView {
@@ -33,7 +33,9 @@ pub fn Auth() -> impl IntoView {
                         if resp.success {
                             if let Some(token) = resp.token {
                                 // Store token in localStorage
-                                if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+                                if let Some(storage) =
+                                    web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                                {
                                     let _ = storage.set_item("auth_token", &token);
                                 }
                             }
@@ -54,7 +56,11 @@ pub fn Auth() -> impl IntoView {
             }
             let req = AuthRequest {
                 username: username.get(),
-                email: if email.get().is_empty() { None } else { Some(email.get()) },
+                email: if email.get().is_empty() {
+                    None
+                } else {
+                    Some(email.get())
+                },
                 password: password.get(),
             };
             let navigate = navigate.clone();
@@ -63,7 +69,9 @@ pub fn Auth() -> impl IntoView {
                     Ok(resp) => {
                         if resp.success {
                             if let Some(token) = resp.token {
-                                if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+                                if let Some(storage) =
+                                    web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                                {
                                     let _ = storage.set_item("auth_token", &token);
                                 }
                             }

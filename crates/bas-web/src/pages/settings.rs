@@ -1,11 +1,11 @@
+use crate::MOODS;
+use crate::ThemeState;
+use crate::api::{fetch_source_health, get_mood, reorder_sources, set_mood, trakt_sync};
+use crate::types::{MoodRequest, ReorderSourcesRequest, SourceHealth};
+use crate::ui::*;
+use bas_common::Mood;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::ThemeState;
-use crate::api::{fetch_source_health, reorder_sources, trakt_sync, set_mood, get_mood};
-use crate::types::{SourceHealth, ReorderSourcesRequest, MoodRequest};
-use bas_common::Mood;
-use crate::MOODS;
 
 #[component]
 pub fn Settings() -> impl IntoView {
@@ -55,7 +55,9 @@ pub fn Settings() -> impl IntoView {
 
     // Reorder sources
     let handle_reorder = move |new_order: Vec<String>| {
-        let req = ReorderSourcesRequest { ordered_sources: new_order };
+        let req = ReorderSourcesRequest {
+            ordered_sources: new_order,
+        };
         spawn_local(async move {
             if let Err(e) = reorder_sources(req).await {
                 set_health_error.set(Some(e));
@@ -99,7 +101,9 @@ pub fn Settings() -> impl IntoView {
 
     let handle_mood_select = move |mood: Mood| {
         spawn_local(async move {
-            let req = MoodRequest { mood: mood.to_string() };
+            let req = MoodRequest {
+                mood: mood.to_string(),
+            };
             if let Err(e) = set_mood(req).await {
                 set_health_error.set(Some(e));
             } else {
@@ -114,7 +118,8 @@ pub fn Settings() -> impl IntoView {
         spawn_local(async move {
             crate::api::api_logout().await.ok();
             // Clear localStorage
-            if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+            if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+            {
                 let _ = storage.remove_item("auth_token");
             }
             navigate("/", Default::default());

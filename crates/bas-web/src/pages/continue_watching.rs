@@ -1,10 +1,10 @@
+use crate::api::{fetch_all_progress, fetch_continue_watching};
+use crate::format_year;
+use crate::poster_url;
+use crate::types::{ProgressEntry, RecommendationResponse};
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::api::{fetch_continue_watching, fetch_all_progress};
-use crate::types::{RecommendationResponse, ProgressEntry};
-use crate::poster_url;
-use crate::format_year;
 
 #[component]
 pub fn ContinueWatching() -> impl IntoView {

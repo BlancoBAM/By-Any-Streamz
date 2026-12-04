@@ -1,10 +1,9 @@
 use axum::{
-    middleware,
+    Router, middleware,
     routing::{delete, get, get_service, post},
-    Router,
 };
 use bas_core::SourceResolver;
-use bas_core::providers::{VidsrcSh, ScreenscapeMe, VsEmbedSu, ProtonNarlIo, PeachifyNet};
+use bas_core::providers::{PeachifyNet, ProtonNarlIo, ScreenscapeMe, VidsrcSh, VsEmbedSu};
 use sqlx::sqlite::SqlitePool;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -17,9 +16,14 @@ mod auth;
 mod db;
 mod tmdb;
 
-use api::{get_sources, search, title_detail, trending, genres, movies_list, tv_list, get_source_health, reorder_sources, get_recommendations_mood, get_recommendations_genre, get_recommendations_general, get_continue_watching, get_all_progress, get_rating, remove_from_watchlist, trakt_auth, trakt_sync, set_mood, get_mood};
-use auth::{auth_middleware, login, logout, register};
 use api::{add_rating, add_to_watchlist, get_progress, get_watchlist, update_progress};
+use api::{
+    genres, get_all_progress, get_continue_watching, get_mood, get_rating,
+    get_recommendations_general, get_recommendations_genre, get_recommendations_mood,
+    get_source_health, get_sources, movies_list, remove_from_watchlist, reorder_sources, search,
+    set_mood, title_detail, trakt_auth, trakt_sync, trending, tv_list,
+};
+use auth::{auth_middleware, login, logout, register};
 use tmdb::TmdbClient;
 
 pub struct AppState {
@@ -35,7 +39,10 @@ async fn main() {
     let db = SqlitePool::connect("sqlite:data/bas.sqlite")
         .await
         .expect("db connect");
-    sqlx::migrate!("./migrations").run(&db).await.expect("migrations");
+    sqlx::migrate!("./migrations")
+        .run(&db)
+        .await
+        .expect("migrations");
 
     let tmdb_api_key = std::env::var("TMDB_API_KEY").expect("TMDB_API_KEY must be set");
     let tmdb = TmdbClient::new(tmdb_api_key);
@@ -65,12 +72,18 @@ async fn main() {
         .route("/api/auth/logout", post(logout))
         .route("/api/recommendations/mood", get(get_recommendations_mood))
         .route("/api/recommendations/genre", get(get_recommendations_genre))
-        .route("/api/recommendations/general", get(get_recommendations_general))
+        .route(
+            "/api/recommendations/general",
+            get(get_recommendations_general),
+        )
         .route("/api/recommendations/continue", get(get_continue_watching))
         .route("/api/trakt/auth", post(trakt_auth))
         .route("/api/trakt/sync", post(trakt_sync))
         .route("/api/mood", post(set_mood).get(get_mood))
-        .layer(middleware::from_fn_with_state(state.clone(), auth_middleware));
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth_middleware,
+        ));
 
     // Public routes
     let public_routes = Router::new()
@@ -90,7 +103,9 @@ async fn main() {
     let app = Router::new()
         .merge(public_routes)
         .merge(protected_routes)
-        .fallback_service(get_service(ServeDir::new(".").append_index_html_on_directories(true)))
+        .fallback_service(get_service(
+            ServeDir::new(".").append_index_html_on_directories(true),
+        ))
         .with_state(state);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());

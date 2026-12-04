@@ -1,10 +1,10 @@
+use crate::ThemeState;
+use crate::components::BottomNav;
+use crate::components::SidebarNav;
+use crate::pages::*;
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::ThemeState;
-use crate::components::SidebarNav;
-use crate::components::BottomNav;
-use crate::pages::*;
 
 #[component]
 pub fn App() -> impl IntoView {

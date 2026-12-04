@@ -1,11 +1,11 @@
 use axum::{
-    extract::{State, Request},
-    http::{header, HeaderMap, StatusCode, HeaderValue},
+    Json,
+    extract::{Request, State},
+    http::{HeaderMap, HeaderValue, StatusCode, header},
     middleware::Next,
     response::{IntoResponse, Response},
-    Json,
 };
-use bcrypt::{hash, verify, DEFAULT_COST};
+use bcrypt::{DEFAULT_COST, hash, verify};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -52,13 +52,19 @@ fn session_cookie_value(session: &Session) -> String {
 }
 
 fn set_cookie_header(name: &str, value: &str, max_age: i64) -> HeaderValue {
-    let mut cookie = format!("{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}", name, value, max_age);
+    let mut cookie = format!(
+        "{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}",
+        name, value, max_age
+    );
     HeaderValue::from_str(&cookie).expect("valid cookie header value")
 }
 
 fn clear_cookie_header(name: &str) -> HeaderValue {
-    HeaderValue::from_str(&format!("{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=0", name, ""))
-        .expect("valid cookie header value")
+    HeaderValue::from_str(&format!(
+        "{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=0",
+        name, ""
+    ))
+    .expect("valid cookie header value")
 }
 
 fn extract_session_cookie(headers: &HeaderMap) -> Option<String> {
@@ -89,12 +95,18 @@ pub async fn register(
     Json(payload): Json<RegisterRequest>,
 ) -> Result<(HeaderMap, Json<AuthResponse>), (StatusCode, String)> {
     if payload.password.len() < 4 {
-        return Err((StatusCode::BAD_REQUEST, "Password must be at least 4 characters".into()));
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Password must be at least 4 characters".into(),
+        ));
     }
 
     let password_hash = hash(&payload.password, DEFAULT_COST).map_err(|e| {
         tracing::error!("bcrypt hash error: {}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Failed to hash password".into())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to hash password".into(),
+        )
     })?;
 
     let user_id = Uuid::new_v4();
@@ -133,15 +145,22 @@ pub async fn register(
     let mut response_headers = HeaderMap::new();
     response_headers.insert(
         header::SET_COOKIE,
-        set_cookie_header(SESSION_COOKIE_NAME, &session_json, SESSION_DURATION_HOURS * 3600),
+        set_cookie_header(
+            SESSION_COOKIE_NAME,
+            &session_json,
+            SESSION_DURATION_HOURS * 3600,
+        ),
     );
 
-    Ok((response_headers, Json(AuthResponse {
-        user_id,
-        username: payload.username,
-        role,
-        session: session_json,
-    })))
+    Ok((
+        response_headers,
+        Json(AuthResponse {
+            user_id,
+            username: payload.username,
+            role,
+            session: session_json,
+        }),
+    ))
 }
 
 pub async fn login(
@@ -165,7 +184,10 @@ pub async fn login(
 
     let valid = verify(&payload.password, &password_hash).map_err(|e| {
         tracing::error!("bcrypt verify error: {}", e);
-        (StatusCode::INTERNAL_SERVER_ERROR, "Authentication error".into())
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Authentication error".into(),
+        )
     })?;
 
     if !valid {
@@ -192,15 +214,22 @@ pub async fn login(
     let mut response_headers = HeaderMap::new();
     response_headers.insert(
         header::SET_COOKIE,
-        set_cookie_header(SESSION_COOKIE_NAME, &session_json, SESSION_DURATION_HOURS * 3600),
+        set_cookie_header(
+            SESSION_COOKIE_NAME,
+            &session_json,
+            SESSION_DURATION_HOURS * 3600,
+        ),
     );
 
-    Ok((response_headers, Json(AuthResponse {
-        user_id: session.user_id,
-        username,
-        role,
-        session: session_json,
-    })))
+    Ok((
+        response_headers,
+        Json(AuthResponse {
+            user_id: session.user_id,
+            username,
+            role,
+            session: session_json,
+        }),
+    ))
 }
 
 pub async fn logout() -> Result<HeaderMap, (StatusCode, String)> {

@@ -1,7 +1,7 @@
+use crate::ThemeState;
+use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
-use crate::ui::*;
-use crate::ThemeState;
 
 #[component]
 pub fn SidebarNav() -> impl IntoView {

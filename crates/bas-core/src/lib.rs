@@ -71,7 +71,10 @@ impl SourceResolver {
     }
 
     pub fn providers(&self) -> Vec<String> {
-        self.providers.iter().map(|p| p.name().to_string()).collect()
+        self.providers
+            .iter()
+            .map(|p| p.name().to_string())
+            .collect()
     }
 
     /// Resolve a playable URL, trying providers in order with failover.
@@ -98,10 +101,7 @@ impl SourceResolver {
 
             debug!("trying provider {} for title {}", name, title.tmdb_id);
             let start = std::time::Instant::now();
-            match provider
-                .resolve(&self.client, title, season, episode)
-                .await
-            {
+            match provider.resolve(&self.client, title, season, episode).await {
                 Ok(candidate) => {
                     let latency = start.elapsed().as_millis() as u64;
                     let h = self.health.get_mut(&name).unwrap();
@@ -132,7 +132,10 @@ impl SourceResolver {
 
     /// Get health stats for all providers.
     pub fn health_stats(&self) -> Vec<(String, ProviderHealth)> {
-        self.health.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+        self.health
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect()
     }
 
     pub fn client(&self) -> &Client {
@@ -168,7 +171,9 @@ struct TestProvider {
 
 impl TestProvider {
     fn new(name: &str) -> Self {
-        Self { name: name.to_string() }
+        Self {
+            name: name.to_string(),
+        }
     }
 }
 

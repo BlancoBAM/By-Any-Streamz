@@ -25,14 +25,19 @@ impl TmdbClient {
         format!("{}/{}{}", self.image_base_url, size, path)
     }
 
-    async fn get<T: for<'de> Deserialize<'de>>(&self, endpoint: &str, params: &[(&str, &str)]) -> Result<T, String> {
+    async fn get<T: for<'de> Deserialize<'de>>(
+        &self,
+        endpoint: &str,
+        params: &[(&str, &str)],
+    ) -> Result<T, String> {
         let mut query = vec![("api_key", self.api_key.as_str())];
         query.extend(params.iter().map(|(k, v)| (*k, *v)));
 
         let url = format!("{}{}", self.base_url, endpoint);
         debug!("TMDB request: {}", url);
 
-        let resp = self.client
+        let resp = self
+            .client
             .get(&url)
             .query(&query)
             .send()
@@ -46,25 +51,41 @@ impl TmdbClient {
             return Err(format!("TMDB API error: {}", status));
         }
 
-        resp.json().await.map_err(|e| format!("TMDB parse error: {}", e))
+        resp.json()
+            .await
+            .map_err(|e| format!("TMDB parse error: {}", e))
     }
 
     pub async fn search_multi(&self, query: &str, page: u32) -> Result<TmdbSearchResponse, String> {
-        self.get("/search/multi", &[
-            ("query", query),
-            ("page", &page.to_string()),
-            ("include_adult", "false"),
-            ("language", "en-US"),
-        ]).await
+        self.get(
+            "/search/multi",
+            &[
+                ("query", query),
+                ("page", &page.to_string()),
+                ("include_adult", "false"),
+                ("language", "en-US"),
+            ],
+        )
+        .await
     }
 
-    pub async fn trending(&self, media_type: &str, time_window: &str, page: u32) -> Result<TmdbSearchResponse, String> {
-        self.get(&format!("/trending/{}/{}", media_type, time_window), &[
-            ("page", &page.to_string()),
-        ]).await
+    pub async fn trending(
+        &self,
+        media_type: &str,
+        time_window: &str,
+        page: u32,
+    ) -> Result<TmdbSearchResponse, String> {
+        self.get(
+            &format!("/trending/{}/{}", media_type, time_window),
+            &[("page", &page.to_string())],
+        )
+        .await
     }
 
-    pub async fn discover_movies(&self, params: &[(&str, &str)]) -> Result<TmdbSearchResponse, String> {
+    pub async fn discover_movies(
+        &self,
+        params: &[(&str, &str)],
+    ) -> Result<TmdbSearchResponse, String> {
         self.get("/discover/movie", params).await
     }
 
@@ -73,27 +94,42 @@ impl TmdbClient {
     }
 
     pub async fn movie_details(&self, id: u32) -> Result<TmdbMovieDetail, String> {
-        self.get(&format!("/movie/{}", id), &[
-            ("append_to_response", "credits,videos,images,external_ids"),
-            ("language", "en-US"),
-        ]).await
+        self.get(
+            &format!("/movie/{}", id),
+            &[
+                ("append_to_response", "credits,videos,images,external_ids"),
+                ("language", "en-US"),
+            ],
+        )
+        .await
     }
 
     pub async fn tv_details(&self, id: u32) -> Result<TmdbTvDetail, String> {
-        self.get(&format!("/tv/{}", id), &[
-            ("append_to_response", "credits,videos,images,external_ids"),
-            ("language", "en-US"),
-        ]).await
+        self.get(
+            &format!("/tv/{}", id),
+            &[
+                ("append_to_response", "credits,videos,images,external_ids"),
+                ("language", "en-US"),
+            ],
+        )
+        .await
     }
 
-    pub async fn tv_season_details(&self, id: u32, season: u32) -> Result<TmdbSeasonDetail, String> {
-        self.get(&format!("/tv/{}/season/{}", id, season), &[
-            ("language", "en-US"),
-        ]).await
+    pub async fn tv_season_details(
+        &self,
+        id: u32,
+        season: u32,
+    ) -> Result<TmdbSeasonDetail, String> {
+        self.get(
+            &format!("/tv/{}/season/{}", id, season),
+            &[("language", "en-US")],
+        )
+        .await
     }
 
     pub async fn genres_movie(&self) -> Result<TmdbGenresResponse, String> {
-        self.get("/genre/movie/list", &[("language", "en-US")]).await
+        self.get("/genre/movie/list", &[("language", "en-US")])
+            .await
     }
 
     pub async fn genres_tv(&self) -> Result<TmdbGenresResponse, String> {
@@ -225,7 +261,9 @@ impl From<&TmdbSearchResult> for bas_common::Title {
         };
 
         let title = r.title.clone().or(r.name.clone()).unwrap_or_default();
-        let release_year = r.release_date.clone()
+        let release_year = r
+            .release_date
+            .clone()
             .or(r.first_air_date.clone())
             .map(|d| d.split('-').next().and_then(|y| y.parse::<u16>().ok()))
             .flatten();
@@ -256,7 +294,10 @@ impl From<&TmdbMovieDetail> for bas_common::Title {
             overview: d.overview.clone(),
             poster_path: d.poster_path.clone(),
             backdrop_path: d.backdrop_path.clone(),
-            release_year: d.release_date.as_ref().and_then(|date| date.split('-').next().and_then(|y| y.parse().ok())),
+            release_year: d
+                .release_date
+                .as_ref()
+                .and_then(|date| date.split('-').next().and_then(|y| y.parse().ok())),
             rating: d.vote_average,
             vote_count: d.vote_count,
             runtime: d.runtime,
@@ -275,10 +316,16 @@ impl From<&TmdbTvDetail> for bas_common::Title {
             overview: d.overview.clone(),
             poster_path: d.poster_path.clone(),
             backdrop_path: d.backdrop_path.clone(),
-            release_year: d.first_air_date.as_ref().and_then(|date| date.split('-').next().and_then(|y| y.parse().ok())),
+            release_year: d
+                .first_air_date
+                .as_ref()
+                .and_then(|date| date.split('-').next().and_then(|y| y.parse().ok())),
             rating: d.vote_average,
             vote_count: d.vote_count,
-            runtime: d.seasons.first().and_then(|s| s.episode_count.checked_mul(30)), // rough estimate
+            runtime: d
+                .seasons
+                .first()
+                .and_then(|s| s.episode_count.checked_mul(30)), // rough estimate
             genres: d.genres.iter().map(|g| g.name.clone()).collect(),
             imdb_id: d.imdb_id.clone(),
         }

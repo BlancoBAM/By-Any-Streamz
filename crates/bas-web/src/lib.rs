@@ -1,17 +1,17 @@
+use js_sys;
 use leptos::*;
 use wasm_bindgen::prelude::*;
-use js_sys;
 use web_sys;
 
 mod api;
 mod components;
+mod pages;
 mod types;
 mod ui;
-mod pages;
 
 pub use components::App;
-pub use ui::*;
 pub use types::*;
+pub use ui::*;
 
 // HLS.js bindings - conditionally compiled
 #[cfg(target_arch = "wasm32")]
