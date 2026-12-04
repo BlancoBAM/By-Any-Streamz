@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
-  "crates/byany-common",
-  "crates/byany-core",
-  "crates/byany-server",
-  "crates/byany-web",
+  "crates/bas-common",
+  "crates/bas-core",
+  "crates/bas-server",
+  "crates/bas-web",
 ]
 
 [profile.release]

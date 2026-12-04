@@ -1,0 +1,39 @@
+[package]
+name = "bas-web"
+version = "0.1.0-alpha.1"
+edition = "2024"
+description = "Leptos web frontend for By Any Streamz (BAS)"
+readme = "../../README.md"
+repository = "https://github.com/BlancoBAM/By-Any-Streamz"
+homepage = "https://github.com/BlancoBAM/By-Any-Streamz"
+documentation = "https://docs.rs/bas-web"
+license = "MIT OR Apache-2.0"
+categories = ["web-programming", "gui", "wasm"]
+keywords = ["by-any-streamz", "bas", "leptos", "frontend", "wasm", "streaming"]
+authors = ["BlancoBAM <github@blancobam.com>"]
+publish = true
+
+[dependencies]
+bas-common = { path = "../bas-common" }
+leptos = { version = "0.5", features = ["csr"] }
+leptos_router = { version = "0.5", features = ["csr"] }
+gloo-net = "0.2"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlVideoElement", "HtmlElement", "Document", "Window", "Event", "KeyboardEvent", "MouseEvent", "Element", "HtmlInputElement", "HtmlButtonElement", "ErrorEvent", "MediaQueryList", "Storage"] }
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+
+[[bin]]
+name = "bas-web"
+path = "src/main.rs"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[package.metadata.docs.rs]
+features = ["csr"]
+rustdoc-args = ["--generate-link-to-definition"]

@@ -1,0 +1,31 @@
+This project is dual-licensed under either of:
+
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org/licenses/MIT)
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
+
+at your option.
+
+---
+
+## Third-Party Licenses
+
+This project includes code from third-party crates. Their licenses are available in the generated documentation and in the respective crate repositories.
+
+### Notable Dependencies
+
+- **axum** — MIT
+- **leptos** — MIT OR Apache-2.0
+- **sqlx** — MIT OR Apache-2.0
+- **tokio** — MIT
+- **reqwest** — MIT OR Apache-2.0
+- **serde** — MIT OR Apache-2.0
+- **tracing** — MIT
+- **uuid** — MIT OR Apache-2.0
+- **chrono** — MIT OR Apache-2.0
+- **bcrypt** — MIT OR Apache-2.0
+- **regex** — MIT OR Apache-2.0
+- **wasm-bindgen** — MIT OR Apache-2.0
+- **web-sys** — MIT OR Apache-2.0
+- **js-sys** — MIT OR Apache-2.0
+- **gloo-net** — MIT OR Apache-2.0
+- **console_error_panic_hook** — MIT OR Apache-2.0
