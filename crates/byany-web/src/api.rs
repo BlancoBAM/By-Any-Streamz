@@ -1,4 +1,4 @@
-use crate::types::{SearchResult, TitleDetail, SourceCandidate};
+use crate::types::{SearchResult, TitleDetail, SourceCandidate, TrendingResponse, Genre, ListResponse};
 use gloo_net::http::Request;
 use wasm_bindgen_futures::spawn_local;
 
@@ -83,6 +83,76 @@ pub async fn fetch_by_genre(genre: &str) -> Result<Vec<SearchResult>, String> {
 
 pub async fn fetch_by_mood(mood: &str) -> Result<Vec<SearchResult>, String> {
     let url = format!("/api/mood/{}", mood);
+    let resp = Request::get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Request failed: {}", e))?;
+    
+    if !resp.ok() {
+        return Err(format!("HTTP error: {}", resp.status()));
+    }
+    
+    resp.json()
+        .await
+        .map_err(|e| format!("JSON parse failed: {}", e))
+}
+
+pub async fn fetch_trending() -> Result<TrendingResponse, String> {
+    let resp = Request::get("/api/trending")
+        .send()
+        .await
+        .map_err(|e| format!("Request failed: {}", e))?;
+    
+    if !resp.ok() {
+        return Err(format!("HTTP error: {}", resp.status()));
+    }
+    
+    resp.json()
+        .await
+        .map_err(|e| format!("JSON parse failed: {}", e))
+}
+
+pub async fn fetch_genres() -> Result<Vec<Genre>, String> {
+    let resp = Request::get("/api/genres")
+        .send()
+        .await
+        .map_err(|e| format!("Request failed: {}", e))?;
+    
+    if !resp.ok() {
+        return Err(format!("HTTP error: {}", resp.status()));
+    }
+    
+    resp.json()
+        .await
+        .map_err(|e| format!("JSON parse failed: {}", e))
+}
+
+pub async fn fetch_movies_list(genre: Option<&str>, sort: Option<&str>, page: Option<u32>) -> Result<ListResponse, String> {
+    let mut url = "/api/movies?".to_string();
+    if let Some(g) = genre { url.push_str(&format!("genre={}&", g)); }
+    if let Some(s) = sort { url.push_str(&format!("sort={}&", s)); }
+    if let Some(p) = page { url.push_str(&format!("page={}", p)); }
+    
+    let resp = Request::get(&url)
+        .send()
+        .await
+        .map_err(|e| format!("Request failed: {}", e))?;
+    
+    if !resp.ok() {
+        return Err(format!("HTTP error: {}", resp.status()));
+    }
+    
+    resp.json()
+        .await
+        .map_err(|e| format!("JSON parse failed: {}", e))
+}
+
+pub async fn fetch_tv_list(genre: Option<&str>, sort: Option<&str>, page: Option<u32>) -> Result<ListResponse, String> {
+    let mut url = "/api/tv?".to_string();
+    if let Some(g) = genre { url.push_str(&format!("genre={}&", g)); }
+    if let Some(s) = sort { url.push_str(&format!("sort={}&", s)); }
+    if let Some(p) = page { url.push_str(&format!("page={}", p)); }
+    
     let resp = Request::get(&url)
         .send()
         .await

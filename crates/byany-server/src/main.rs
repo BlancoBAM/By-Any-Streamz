@@ -15,7 +15,7 @@ mod api;
 mod auth;
 mod db;
 
-use api::{get_sources, search, title_detail};
+use api::{get_sources, search, title_detail, trending, genres, movies_list, tv_list};
 use auth::{auth_middleware, login, logout, register};
 use api::{add_rating, add_to_watchlist, get_progress, get_watchlist, update_progress};
 
@@ -52,6 +52,10 @@ async fn main() {
     let public_routes = Router::new()
         .route("/api/health", get(health))
         .route("/api/search", get(search))
+        .route("/api/trending", get(trending))
+        .route("/api/genres", get(genres))
+        .route("/api/movies", get(movies_list))
+        .route("/api/tv", get(tv_list))
         .route("/api/title/{id}", get(title_detail))
         .route("/api/sources/{id}", get(get_sources))
         .route("/api/auth/register", post(register))

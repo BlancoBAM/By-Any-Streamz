@@ -3,7 +3,7 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use byany_common::{Title, WatchlistStatus};
+use byany_common::{Title, TitleKind, WatchlistStatus};
 use byany_core::ResolveResult;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -96,6 +96,223 @@ pub struct RatingResponse {
     pub tmdb_id: u32,
     pub score: u8,
     pub rated_at: String,
+}
+
+#[derive(Deserialize)]
+pub struct ListParams {
+    pub genre: Option<String>,
+    pub sort: Option<String>,
+    pub page: Option<u32>,
+}
+
+#[derive(Serialize)]
+pub struct TrendingResponse {
+    pub movies: Vec<SearchResult>,
+    pub tv: Vec<SearchResult>,
+}
+
+#[derive(Serialize)]
+pub struct Genre {
+    pub id: u32,
+    pub name: String,
+}
+
+#[derive(Serialize)]
+pub struct ListResponse {
+    pub results: Vec<SearchResult>,
+    pub page: u32,
+    pub total_pages: u32,
+}
+
+pub async fn trending(
+    State(state): State<Arc<AppState>>,
+) -> Json<TrendingResponse> {
+    let limit: i64 = 20;
+    let movies_rows = sqlx::query_as::<_, crate::db::TitleRow>(
+        "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE kind = 'movie' ORDER BY rating DESC LIMIT ?",
+    )
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
+
+    let tv_rows = sqlx::query_as::<_, crate::db::TitleRow>(
+        "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE kind = 'series' ORDER BY rating DESC LIMIT ?",
+    )
+    .bind(limit)
+    .fetch_all(&state.db)
+    .await
+    .unwrap_or_default();
+
+    let movies: Vec<SearchResult> = movies_rows
+        .into_iter()
+        .map(|r| {
+            let title: Title = r.into();
+            SearchResult {
+                tmdb_id: title.tmdb_id,
+                kind: format!("{:?}", title.kind).to_lowercase(),
+                title: title.title,
+                poster_path: title.poster_path,
+                release_year: title.release_year,
+                rating: title.rating,
+            }
+        })
+        .collect();
+
+    let tv: Vec<SearchResult> = tv_rows
+        .into_iter()
+        .map(|r| {
+            let title: Title = r.into();
+            SearchResult {
+                tmdb_id: title.tmdb_id,
+                kind: format!("{:?}", title.kind).to_lowercase(),
+                title: title.title,
+                poster_path: title.poster_path,
+                release_year: title.release_year,
+                rating: title.rating,
+            }
+        })
+        .collect();
+
+    Json(TrendingResponse { movies, tv })
+}
+
+pub async fn genres() -> Json<Vec<Genre>> {
+    Json(vec![
+        Genre { id: 28, name: "Action".into() },
+        Genre { id: 12, name: "Adventure".into() },
+        Genre { id: 16, name: "Animation".into() },
+        Genre { id: 35, name: "Comedy".into() },
+        Genre { id: 80, name: "Crime".into() },
+        Genre { id: 99, name: "Documentary".into() },
+        Genre { id: 18, name: "Drama".into() },
+        Genre { id: 10751, name: "Family".into() },
+        Genre { id: 14, name: "Fantasy".into() },
+        Genre { id: 36, name: "History".into() },
+        Genre { id: 27, name: "Horror".into() },
+        Genre { id: 10402, name: "Music".into() },
+        Genre { id: 9648, name: "Mystery".into() },
+        Genre { id: 10749, name: "Romance".into() },
+        Genre { id: 878, name: "Science Fiction".into() },
+        Genre { id: 10770, name: "TV Movie".into() },
+        Genre { id: 53, name: "Thriller".into() },
+        Genre { id: 10752, name: "War".into() },
+        Genre { id: 37, name: "Western".into() },
+        Genre { id: 10762, name: "Kids".into() },
+        Genre { id: 10763, name: "News".into() },
+        Genre { id: 10764, name: "Reality".into() },
+        Genre { id: 10765, name: "Sci-Fi & Fantasy".into() },
+        Genre { id: 10766, name: "Soap".into() },
+        Genre { id: 10767, name: "Talk".into() },
+        Genre { id: 10768, name: "War & Politics".into() },
+    ])
+}
+
+pub async fn movies_list(
+    State(state): State<Arc<AppState>>,
+    Query(params): Query<ListParams>,
+) -> Result<Json<ListResponse>, (StatusCode, String)> {
+    let page = params.page.unwrap_or(1).max(1);
+    let limit: i64 = 20;
+    let offset = ((page - 1) as i64) * limit;
+
+    let genre_filter = params.genre.as_deref().unwrap_or("");
+    let sort = params.sort.as_deref().unwrap_or("popular");
+
+    let order_clause = match sort {
+        "top_rated" => "rating DESC".to_string(),
+        "newest" => "release_year DESC".to_string(),
+        "oldest" => "release_year ASC".to_string(),
+        "highest_grossing" => "rating DESC".to_string(),
+        _ => "rating DESC".to_string(),
+    };
+
+    let query = format!(
+        "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE kind = 'movie' {} ORDER BY {} LIMIT ? OFFSET ?",
+        if genre_filter.is_empty() { "".to_string() } else { format!("AND genres LIKE '%{}%'", genre_filter) },
+        order_clause
+    );
+
+    let rows = sqlx::query_as::<_, crate::db::TitleRow>(&query)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&state.db)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let results: Vec<SearchResult> = rows
+        .into_iter()
+        .map(|r| {
+            let title: Title = r.into();
+            SearchResult {
+                tmdb_id: title.tmdb_id,
+                kind: format!("{:?}", title.kind).to_lowercase(),
+                title: title.title,
+                poster_path: title.poster_path,
+                release_year: title.release_year,
+                rating: title.rating,
+            }
+        })
+        .collect();
+
+    Ok(Json(ListResponse {
+        results,
+        page,
+        total_pages: 1,
+    }))
+}
+
+pub async fn tv_list(
+    State(state): State<Arc<AppState>>,
+    Query(params): Query<ListParams>,
+) -> Result<Json<ListResponse>, (StatusCode, String)> {
+    let page = params.page.unwrap_or(1).max(1);
+    let limit: i64 = 20;
+    let offset = ((page - 1) as i64) * limit;
+
+    let genre_filter = params.genre.as_deref().unwrap_or("");
+    let sort = params.sort.as_deref().unwrap_or("popular");
+
+    let order_clause = match sort {
+        "top_rated" => "rating DESC".to_string(),
+        "newest" => "release_year DESC".to_string(),
+        "oldest" => "release_year ASC".to_string(),
+        _ => "rating DESC".to_string(),
+    };
+
+    let query = format!(
+        "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE kind = 'series' {} ORDER BY {} LIMIT ? OFFSET ?",
+        if genre_filter.is_empty() { "".to_string() } else { format!("AND genres LIKE '%{}%'", genre_filter) },
+        order_clause
+    );
+
+    let rows = sqlx::query_as::<_, crate::db::TitleRow>(&query)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&state.db)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+
+    let results: Vec<SearchResult> = rows
+        .into_iter()
+        .map(|r| {
+            let title: Title = r.into();
+            SearchResult {
+                tmdb_id: title.tmdb_id,
+                kind: format!("{:?}", title.kind).to_lowercase(),
+                title: title.title,
+                poster_path: title.poster_path,
+                release_year: title.release_year,
+                rating: title.rating,
+            }
+        })
+        .collect();
+
+    Ok(Json(ListResponse {
+        results,
+        page,
+        total_pages: 1,
+    }))
 }
 
 pub async fn search(

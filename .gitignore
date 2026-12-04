@@ -1,0 +1,31 @@
+# Build artifacts
+target/
+Cargo.lock
+
+# Data files
+data/
+*.sqlite
+
+# SQLx
+.sqlx/
+
+# IDE/Editor
+.easycode/
+.kilo/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+
+# Pijul
+.pijul/
+
+# WASM build output
+crates/byany-web/pkg/
+crates/byany-web/index.html
+
+# Local config
+UI.txt

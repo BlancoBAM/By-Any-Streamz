@@ -4,8 +4,11 @@ mod api;
 mod components;
 mod js;
 mod types;
+mod ui;
+mod pages;
 
 pub use components::App;
+pub use ui::*;
 
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]

@@ -11,7 +11,7 @@ pub struct SearchResult {
     pub rating: Option<f32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TitleDetail {
     pub tmdb_id: u32,
     pub kind: String,
@@ -90,14 +90,14 @@ pub const MOODS: &[Mood] = &[
     Mood::Nostalgic,
 ];
 
-pub fn poster_url(path: Option<&String>, size: &str) -> String {
+pub fn poster_url(path: Option<&str>, size: &str) -> String {
     match path {
         Some(p) if !p.is_empty() => format!("https://image.tmdb.org/t/p/{}{}", size, p),
         _ => format!("https://via.placeholder.com/{}/030612/43c8ff?text=No+Poster", size.replace('w', "")),
     }
 }
 
-pub fn backdrop_url(path: Option<&String>) -> String {
+pub fn backdrop_url(path: Option<&str>) -> String {
     match path {
         Some(p) if !p.is_empty() => format!("https://image.tmdb.org/t/p/w1280{}", p),
         _ => "https://via.placeholder.com/1280x720/030612/43c8ff?text=BAMWOOD".to_string(),
@@ -128,4 +128,23 @@ pub fn format_rating(rating: Option<f32>) -> String {
 
 pub fn format_year(year: Option<u16>) -> String {
     year.map(|y| y.to_string()).unwrap_or_else(|| "N/A".to_string())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TrendingResponse {
+    pub movies: Vec<SearchResult>,
+    pub tv: Vec<SearchResult>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Genre {
+    pub id: u32,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ListResponse {
+    pub results: Vec<SearchResult>,
+    pub page: u32,
+    pub total_pages: u32,
 }
