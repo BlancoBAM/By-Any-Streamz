@@ -23,6 +23,10 @@ pub fn App() -> impl IntoView {
                             <Route path="/movie/:id" view=MovieDetail />
                             <Route path="/tv/:id" view=TvDetail />
                             <Route path="/settings" view=Settings />
+                            <Route path="/auth" view=Auth />
+                            <Route path="/watchlist" view=Watchlist />
+                            <Route path="/continue-watching" view=ContinueWatching />
+                            <Route path="/recommendations" view=Recommendations />
                             <Route path="/*any" view=NotFound />
                         </Routes>
                     </main>

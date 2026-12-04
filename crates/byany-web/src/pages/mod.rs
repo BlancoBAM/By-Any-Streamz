@@ -3,9 +3,17 @@ pub mod search;
 pub mod movie_detail;
 pub mod tv_detail;
 pub mod settings;
+pub mod auth;
+pub mod watchlist;
+pub mod continue_watching;
+pub mod recommendations;
 
 pub use home::Home;
 pub use search::Search;
 pub use movie_detail::MovieDetail;
 pub use tv_detail::TvDetail;
 pub use settings::Settings;
+pub use auth::Auth;
+pub use watchlist::Watchlist;
+pub use continue_watching::ContinueWatching;
+pub use recommendations::Recommendations;

@@ -37,7 +37,7 @@ pub fn MovieCard(data: MovieCardData) -> impl IntoView {
                 </span>
             </span>
             <h3>{title_for_h3}</h3>
-            <p class="meta"><b>{year}</b> " · " {kind_str} " · " {genres}</p>
+            <p class="meta"><b>{year}</b> " - " {kind_str} " - " {genres}</p>
         </A>
     }
 }

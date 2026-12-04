@@ -1,4 +1,4 @@
-use byany_common::{Mood, Title, TitleKind};
+use byany_common::{Mood, Title, TitleKind, WatchlistStatus, Rating, Progress};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -75,6 +75,146 @@ impl From<&SearchResult> for MovieCardData {
             genres: vec![],
         }
     }
+}
+
+// Watchlist types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WatchlistEntry {
+    pub tmdb_id: u32,
+    pub status: String,
+    pub added_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WatchlistRequest {
+    pub tmdb_id: u32,
+    pub status: Option<String>,
+}
+
+// Progress types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProgressEntry {
+    pub tmdb_id: u32,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub position_sec: u64,
+    pub duration_sec: Option<u64>,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProgressRequest {
+    pub tmdb_id: u32,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub position_sec: u64,
+    pub duration_sec: Option<u64>,
+}
+
+// Rating types (1-5 stars)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RatingEntry {
+    pub tmdb_id: u32,
+    pub score: u8,
+    pub rated_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RatingRequest {
+    pub tmdb_id: u32,
+    pub score: u8,
+}
+
+// Recommendation types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RecommendationResponse {
+    pub tmdb_id: u32,
+    pub kind: String,
+    pub title: String,
+    pub overview: Option<String>,
+    pub poster_path: Option<String>,
+    pub backdrop_path: Option<String>,
+    pub release_year: Option<u16>,
+    pub rating: Option<f32>,
+    pub runtime: Option<u32>,
+    pub genres: Vec<String>,
+    pub reason: String,
+    pub reason_type: String,
+    pub progress: Option<ContinueProgress>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ContinueProgress {
+    pub position_sec: u64,
+    pub duration_sec: Option<u64>,
+    pub season: Option<u32>,
+    pub episode: Option<u32>,
+    pub progress_percent: f32,
+}
+
+// Trakt types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TraktAuthRequest {
+    pub code: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TraktAuthResponse {
+    pub success: bool,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TraktSyncResponse {
+    pub synced: u32,
+    pub message: String,
+}
+
+// Mood types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MoodRequest {
+    pub mood: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MoodResponse {
+    pub mood: Option<String>,
+}
+
+// Auth types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AuthRequest {
+    pub username: String,
+    pub email: Option<String>,
+    pub password: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LoginRequest {
+    pub username: String,
+    pub password: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AuthResponse {
+    pub success: bool,
+    pub message: String,
+    pub token: Option<String>,
+}
+
+// Source health types
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SourceHealth {
+    pub provider: String,
+    pub success_count: i64,
+    pub fail_count: i64,
+    pub avg_latency_ms: i64,
+    pub last_checked: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ReorderSourcesRequest {
+    pub ordered_sources: Vec<String>,
 }
 
 pub const GENRES: &[&str] = &[

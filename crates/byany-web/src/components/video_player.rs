@@ -4,7 +4,11 @@ mod wasm_video_player {
     use leptos::html::Video;
     use leptos_router::*;
     use crate::ui::*;
-    use crate::js::hls::{is_supported, new, load_source, attach_media, on, destroy};
+    #[cfg(target_arch = "wasm32")]
+    use crate::wasm_hls::{is_supported, new, load_source, attach_media, on_event, destroy};
+    
+    #[cfg(not(target_arch = "wasm32"))]
+    use crate::hls_stub::{is_supported, new, load_source, attach_media, on_event, destroy};
     use web_sys::{HtmlVideoElement, Event, KeyboardEvent, Element};
     use js_sys::Function;
     use wasm_bindgen::JsCast;
@@ -60,10 +64,10 @@ mod wasm_video_player {
                 attach_media(&hls_instance, video);
                 
                 let on_error = Function::new_with_args("event", "console.error('HLS error:', event)");
-                on(&hls_instance, "error", &on_error);
+                on_event(&hls_instance, "error", &on_error);
                 
                 let on_level_switched = Function::new_with_args("event", "console.log('Quality changed:', event)");
-                on(&hls_instance, "levelSwitched", &on_level_switched);
+                on_event(&hls_instance, "levelSwitched", &on_level_switched);
                 
                 hls_ref.set(Some(hls_instance));
             }

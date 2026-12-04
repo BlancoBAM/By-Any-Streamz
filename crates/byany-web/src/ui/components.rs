@@ -67,20 +67,27 @@ pub fn SkeletonGrid(count: usize) -> impl IntoView {
     }
 }
 
+use leptos::*;
+use leptos::MaybeSignal;
+
 #[component]
 pub fn Button(
     #[prop(optional)] class: Option<&'static str>,
     #[prop(optional)] on_click: Option<Callback<()>>,
+    #[prop(optional, into)] disabled: MaybeSignal<bool>,
     children: Children,
 ) -> impl IntoView {
     let cls = class.unwrap_or("btn");
+    let is_disabled = disabled.get();
     let handle_click = move |_| {
-        if let Some(cb) = &on_click {
-            cb.call(());
+        if !is_disabled {
+            if let Some(cb) = &on_click {
+                cb.call(());
+            }
         }
     };
     view! {
-        <button class=cls on:click=handle_click>
+        <button class=cls on:click=handle_click disabled=is_disabled>
             {children()}
         </button>
     }

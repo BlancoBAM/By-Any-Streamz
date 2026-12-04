@@ -1,6 +1,10 @@
 use leptos::*;
 use leptos::html::Video;
-use crate::{is_supported, new, load_source, attach_media, on};
+#[cfg(target_arch = "wasm32")]
+use crate::wasm_hls::{is_supported, new, load_source, attach_media, on_event};
+
+#[cfg(not(target_arch = "wasm32"))]
+use crate::hls_stub::{is_supported, new, load_source, attach_media, on_event};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use js_sys::Function;
@@ -37,7 +41,7 @@ pub fn Player(
                     }) as Box<dyn FnMut(JsValue, JsValue, JsValue)>);
                     
                     let error_fn = Function::from(on_error.as_ref().clone());
-                    on(&hls, "error", &error_fn);
+                    on_event(&hls, "error", &error_fn);
                     on_error.forget();
                 } else if video_element.can_play_type("application/vnd.apple.mpegurl") == "probably" || 
                           video_element.can_play_type("application/vnd.apple.mpegurl") == "maybe" {

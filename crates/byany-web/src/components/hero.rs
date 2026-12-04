@@ -58,7 +58,7 @@ pub fn Hero(
                                     <span class="badge">"PG-13"</span>
                                     <span class="badge">{runtime}</span>
                                     <span class="badge imdb">{"IMDb "}{rating}</span>
-                                    <span class="badge plain">{year} " · " {kind} " · " {genres.join(" / ")}</span>
+                                    <span class="badge plain">{year} " - " {kind} " - " {genres.join(" / ")}</span>
                                 </div>
                                 <p>{overview}</p>
                                 <div class="hero-actions">
