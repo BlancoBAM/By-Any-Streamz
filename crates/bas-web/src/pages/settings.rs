@@ -39,7 +39,7 @@ pub fn Settings() -> impl IntoView {
     // Source health state
     let (source_health, set_source_health) = create_signal(Vec::<SourceHealth>::new());
     let (health_loading, set_health_loading) = create_signal(true);
-    let (health_error, set_health_error) = create_signal(None::<String>);
+    let (_health_error, set_health_error) = create_signal(None::<String>);
 
     // Fetch source health
     create_effect(move |_| {
@@ -54,7 +54,7 @@ pub fn Settings() -> impl IntoView {
     });
 
     // Reorder sources
-    let handle_reorder = move |new_order: Vec<String>| {
+    let _handle_reorder = move |new_order: Vec<String>| {
         let req = ReorderSourcesRequest {
             ordered_sources: new_order,
         };
@@ -210,7 +210,7 @@ pub fn Settings() -> impl IntoView {
                 <Show when=move || health_loading.get() fallback=move || {
                     view! {
                         <div class="source-health-list">
-                            {move || source_health.get().into_iter().enumerate().map(|(idx, health)| {
+                            {move || source_health.get().into_iter().map(|health| {
                                 let success_rate = if health.success_count + health.fail_count > 0 {
                                     (health.success_count as f64 / (health.success_count + health.fail_count) as f64 * 100.0) as u32
                                 } else {

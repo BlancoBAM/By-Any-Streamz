@@ -1,7 +1,6 @@
 use async_trait::async_trait;
 use bas_common::{SourceCandidate, Title};
 use reqwest::Client;
-use std::time::Duration;
 use tracing::{debug, warn};
 
 pub mod providers;
@@ -163,42 +162,42 @@ mod tests {
         let names: Vec<String> = resolver.providers();
         assert_eq!(names, vec!["beta".to_string(), "alpha".to_string()]);
     }
-}
 
-struct TestProvider {
-    name: String,
-}
+    struct TestProvider {
+        name: String,
+    }
 
-impl TestProvider {
-    fn new(name: &str) -> Self {
-        Self {
-            name: name.to_string(),
+    impl TestProvider {
+        fn new(name: &str) -> Self {
+            Self {
+                name: name.to_string(),
+            }
         }
     }
-}
 
-#[async_trait]
-impl SourceProvider for TestProvider {
-    fn name(&self) -> &str {
-        &self.name
-    }
-    async fn resolve(
-        &self,
-        _client: &Client,
-        _title: &Title,
-        _season: Option<u32>,
-        _episode: Option<u32>,
-    ) -> Result<SourceCandidate, String> {
-        Ok(SourceCandidate {
-            provider: self.name.clone(),
-            url: format!("https://{}.example/play", self.name),
-            quality: Some("1080p".to_string()),
-            lang: Some("en".to_string()),
-            latency_ms: None,
-            healthy: true,
-        })
-    }
-    async fn health_check(&self, _client: &Client) -> Result<u64, String> {
-        Ok(50)
+    #[async_trait]
+    impl SourceProvider for TestProvider {
+        fn name(&self) -> &str {
+            &self.name
+        }
+        async fn resolve(
+            &self,
+            _client: &Client,
+            _title: &Title,
+            _season: Option<u32>,
+            _episode: Option<u32>,
+        ) -> Result<SourceCandidate, String> {
+            Ok(SourceCandidate {
+                provider: self.name.clone(),
+                url: format!("https://{}.example/play", self.name),
+                quality: Some("1080p".to_string()),
+                lang: Some("en".to_string()),
+                latency_ms: None,
+                healthy: true,
+            })
+        }
+        async fn health_check(&self, _client: &Client) -> Result<u64, String> {
+            Ok(50)
+        }
     }
 }

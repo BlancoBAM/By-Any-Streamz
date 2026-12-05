@@ -52,7 +52,7 @@ fn session_cookie_value(session: &Session) -> String {
 }
 
 fn set_cookie_header(name: &str, value: &str, max_age: i64) -> HeaderValue {
-    let mut cookie = format!(
+    let cookie = format!(
         "{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}",
         name, value, max_age
     );
@@ -71,10 +71,10 @@ fn extract_session_cookie(headers: &HeaderMap) -> Option<String> {
     let cookie_header = headers.get(header::COOKIE)?.to_str().ok()?;
     for part in cookie_header.split(';') {
         let part = part.trim();
-        if let Some((eq_name, eq_value)) = part.split_once('=') {
-            if eq_name.trim() == SESSION_COOKIE_NAME {
-                return Some(eq_value.trim().to_string());
-            }
+        if let Some((eq_name, eq_value)) = part.split_once('=')
+            && eq_name.trim() == SESSION_COOKIE_NAME
+        {
+            return Some(eq_value.trim().to_string());
         }
     }
     None

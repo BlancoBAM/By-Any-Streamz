@@ -5,11 +5,9 @@ use axum::{
 use bas_core::SourceResolver;
 use bas_core::providers::{PeachifyNet, ProtonNarlIo, ScreenscapeMe, VidsrcSh, VsEmbedSu};
 use sqlx::sqlite::SqlitePool;
-use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tower_http::services::ServeDir;
-use tracing_subscriber;
 
 mod api;
 mod auth;

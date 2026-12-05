@@ -1,6 +1,5 @@
 use crate::types::SearchResult;
 use leptos::*;
-use leptos_router::*;
 
 #[component]
 pub fn Card(children: Children) -> impl IntoView {
@@ -70,7 +69,6 @@ pub fn SkeletonGrid(count: usize) -> impl IntoView {
 }
 
 use leptos::MaybeSignal;
-use leptos::*;
 
 #[component]
 pub fn Button(
@@ -81,13 +79,11 @@ pub fn Button(
 ) -> impl IntoView {
     let cls = class.unwrap_or("btn");
     let is_disabled = disabled.get();
-    let handle_click = move |_| {
-        if !is_disabled {
-            if let Some(cb) = &on_click {
-                cb.call(());
+        let handle_click = move |_| {
+            if !is_disabled {
+                let _ = on_click.as_ref().map(|cb| cb.call(()));
             }
-        }
-    };
+        };
     view! {
         <button class=cls on:click=handle_click disabled=is_disabled>
             {children()}

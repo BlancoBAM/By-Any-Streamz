@@ -1,13 +1,12 @@
 use crate::ThemeState;
-use crate::api::{fetch_genres, fetch_search};
+use crate::api::{fetch_search};
 use crate::types::SearchResult;
-use crate::ui::*;
+use crate::ui::{Button, SkeletonGrid};
 use leptos::*;
-use leptos_router::*;
 
 #[component]
 pub fn Search() -> impl IntoView {
-    let theme = use_context::<ThemeState>().expect("theme context");
+    let _theme = use_context::<ThemeState>().expect("theme context");
     let (query, set_query) = create_signal(String::new());
     let (results, set_results) = create_signal::<Vec<SearchResult>>(Vec::new());
     let (loading, set_loading) = create_signal(false);

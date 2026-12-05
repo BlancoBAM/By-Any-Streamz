@@ -5,7 +5,6 @@ edition = "2024"
 description = "Leptos web frontend for By Any Streamz (BAS)"
 readme = "../../README.md"
 repository = "https://github.com/BlancoBAM/By-Any-Streamz"
-homepage = "https://github.com/BlancoBAM/By-Any-Streamz"
 documentation = "https://docs.rs/bas-web"
 license = "MIT OR Apache-2.0"
 categories = ["web-programming", "gui", "wasm"]

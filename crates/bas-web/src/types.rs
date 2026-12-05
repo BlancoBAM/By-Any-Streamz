@@ -1,4 +1,4 @@
-use bas_common::{Mood, Progress, Rating, Title, TitleKind, WatchlistStatus};
+use bas_common::{Mood, Title, TitleKind};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

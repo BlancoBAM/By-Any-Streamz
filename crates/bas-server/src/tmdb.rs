@@ -1,6 +1,5 @@
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 use tracing::{debug, warn};
 
 #[derive(Debug, Clone)]
@@ -265,8 +264,7 @@ impl From<&TmdbSearchResult> for bas_common::Title {
             .release_date
             .clone()
             .or(r.first_air_date.clone())
-            .map(|d| d.split('-').next().and_then(|y| y.parse::<u16>().ok()))
-            .flatten();
+            .and_then(|d| d.split('-').next().and_then(|y| y.parse::<u16>().ok()));
 
         Self {
             tmdb_id: r.id,
@@ -331,5 +329,3 @@ impl From<&TmdbTvDetail> for bas_common::Title {
         }
     }
 }
-
-pub type SharedTmdbClient = Arc<TmdbClient>;

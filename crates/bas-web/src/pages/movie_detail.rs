@@ -7,7 +7,7 @@ use leptos_router::*;
 
 #[component]
 pub fn MovieDetail() -> impl IntoView {
-    let theme = use_context::<ThemeState>().expect("theme context");
+    let _theme = use_context::<ThemeState>().expect("theme context");
     let params = use_params_map();
     let id = move || {
         params
@@ -21,8 +21,8 @@ pub fn MovieDetail() -> impl IntoView {
     let (sources, set_sources) = create_signal::<Vec<crate::types::SourceCandidate>>(Vec::new());
     let (loading, set_loading) = create_signal(true);
     let (error, set_error) = create_signal::<Option<String>>(None);
-    let (player_open, set_player_open) = create_signal(false);
-    let (play_url, set_play_url) = create_signal::<Option<String>>(None);
+    let (_player_open, set_player_open) = create_signal(false);
+    let (_play_url, set_play_url) = create_signal::<Option<String>>(None);
 
     let load = move |_| {
         let id_val = id();
@@ -58,7 +58,7 @@ pub fn MovieDetail() -> impl IntoView {
         set_player_open.set(true);
     };
 
-    let handle_close_player = move |_: web_sys::MouseEvent| {
+    let _handle_close_player = move |_: web_sys::MouseEvent| {
         set_player_open.set(false);
         set_play_url.set(None);
     };
@@ -88,7 +88,7 @@ pub fn MovieDetail() -> impl IntoView {
             .unwrap_or_default()
     };
 
-    let genre_badges = move || {
+    let _genre_badges = move || {
         let d = detail.get().unwrap_or_default();
         d.genres
             .iter()
@@ -143,7 +143,7 @@ pub fn MovieDetail() -> impl IntoView {
                             <h1 class="detail-title">{move || detail.get().as_ref().map(|d| d.title.clone()).unwrap_or_default()}</h1>
                             <p class="detail-overview">{move || detail.get().as_ref().and_then(|d| d.overview.clone()).unwrap_or_else(|| "No overview available.".into())}</p>
                             <div class="detail-actions">
-                                <Show when=move || sources.get().first().is_some()>
+                                <Show when=move || !sources.get().is_empty()>
                                     <Button class="btn-primary btn-full" on_click=Callback::new(move |_| {
                                         if let Some(first) = sources.get().first() {
                                             handle_play(first.url.clone());

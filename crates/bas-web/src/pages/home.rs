@@ -1,13 +1,12 @@
 use crate::ThemeState;
 use crate::api::fetch_trending;
 use crate::types::SearchResult;
-use crate::ui::*;
+use crate::ui::{Button, SkeletonGrid};
 use leptos::*;
-use leptos_router::*;
 
 #[component]
 pub fn Home() -> impl IntoView {
-    let theme = use_context::<ThemeState>().expect("theme context");
+    let _theme = use_context::<ThemeState>().expect("theme context");
     let (movies, set_movies) = create_signal::<Vec<SearchResult>>(Vec::new());
     let (loading, set_loading) = create_signal(true);
     let (error, set_error) = create_signal::<Option<String>>(None);

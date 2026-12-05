@@ -1,18 +1,12 @@
 use leptos::*;
 use serde::{Deserialize, Serialize};
-use wasm_bindgen::JsValue;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Theme {
+    #[default]
     Dark,
     Light,
     System,
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Theme::Dark
-    }
 }
 
 impl Theme {
@@ -46,8 +40,9 @@ fn is_system_dark() -> bool {
         .unwrap_or(true)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Accent {
+    #[default]
     Blue,
     Purple,
     Pink,
@@ -77,12 +72,6 @@ impl Accent {
             Accent::Amber => "Amber",
             Accent::Rose => "Rose",
         }
-    }
-}
-
-impl Default for Accent {
-    fn default() -> Self {
-        Accent::Blue
     }
 }
 
@@ -127,5 +116,5 @@ pub fn ThemeProvider(children: Children) -> impl IntoView {
 
     provide_context(state);
 
-    view! { {children()} }
+    children()
 }

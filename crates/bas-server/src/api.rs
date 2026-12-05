@@ -1,6 +1,5 @@
 use crate::AppState;
 use crate::auth::Session;
-use crate::tmdb::TmdbClient;
 use axum::{
     Json,
     extract::{Path, Query, State},
@@ -8,7 +7,6 @@ use axum::{
 };
 use bas_common::{Mood, Title, TitleKind, WatchlistStatus};
 use bas_core::ResolveResult;
-use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use uuid::Uuid;
@@ -1185,9 +1183,7 @@ async fn sync_trakt_watchlist(
             movies_resp.json().await.map_err(|e| e.to_string())?;
         for item in movies {
             if let Some(tmdb_id) = item.movie.ids.tmdb {
-                let status = match item.movie.title.as_str() {
-                    _ => bas_common::WatchlistStatus::PlanToWatch,
-                };
+                let status = bas_common::WatchlistStatus::PlanToWatch;
                 crate::db::add_to_watchlist(db, user_id, tmdb_id, status)
                     .await
                     .map_err(|e| e.to_string())?;
@@ -1251,16 +1247,16 @@ async fn sync_trakt_ratings(
         let ratings: Vec<bas_common::TraktRating> =
             movies_resp.json().await.map_err(|e| e.to_string())?;
         for item in ratings {
-            if let Some(movie) = item.movie {
-                if let Some(tmdb_id) = movie.ids.tmdb {
-                    // Convert Trakt 1-10 to 1-5
-                    let score = ((item.rating as f32 / 10.0) * 5.0).round() as u8;
-                    let score = score.clamp(1, 5);
-                    crate::db::add_rating(db, user_id, tmdb_id, score)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                    synced += 1;
-                }
+            if let Some(movie) = item.movie
+                && let Some(tmdb_id) = movie.ids.tmdb
+            {
+                // Convert Trakt 1-10 to 1-5
+                let score = ((item.rating as f32 / 10.0) * 5.0).round() as u8;
+                let score = score.clamp(1, 5);
+                crate::db::add_rating(db, user_id, tmdb_id, score)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                synced += 1;
             }
         }
     }
@@ -1282,15 +1278,15 @@ async fn sync_trakt_ratings(
         let ratings: Vec<bas_common::TraktRating> =
             shows_resp.json().await.map_err(|e| e.to_string())?;
         for item in ratings {
-            if let Some(show) = item.show {
-                if let Some(tmdb_id) = show.ids.tmdb {
-                    let score = ((item.rating as f32 / 10.0) * 5.0).round() as u8;
-                    let score = score.clamp(1, 5);
-                    crate::db::add_rating(db, user_id, tmdb_id, score)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                    synced += 1;
-                }
+            if let Some(show) = item.show
+                && let Some(tmdb_id) = show.ids.tmdb
+            {
+                let score = ((item.rating as f32 / 10.0) * 5.0).round() as u8;
+                let score = score.clamp(1, 5);
+                crate::db::add_rating(db, user_id, tmdb_id, score)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                synced += 1;
             }
         }
     }
@@ -1322,24 +1318,24 @@ async fn sync_trakt_progress(
         let progress: Vec<bas_common::TraktProgress> =
             progress_resp.json().await.map_err(|e| e.to_string())?;
         for item in progress {
-            if let Some(movie) = &item.movie {
-                if let Some(tmdb_id) = movie.ids.tmdb {
-                    let duration_estimate = movie.year as u64 * 3600;
-                    let position_sec = (item.progress * duration_estimate as f32) as u64;
-                    let duration_sec = Some(duration_estimate);
-                    crate::db::update_progress(
-                        db,
-                        user_id,
-                        tmdb_id,
-                        None,
-                        None,
-                        position_sec,
-                        duration_sec,
-                    )
-                    .await
-                    .map_err(|e| e.to_string())?;
-                    synced += 1;
-                }
+            if let Some(movie) = &item.movie
+                && let Some(tmdb_id) = movie.ids.tmdb
+            {
+                let duration_estimate = movie.year as u64 * 3600;
+                let position_sec = (item.progress * duration_estimate as f32) as u64;
+                let duration_sec = Some(duration_estimate);
+                crate::db::update_progress(
+                    db,
+                    user_id,
+                    tmdb_id,
+                    None,
+                    None,
+                    position_sec,
+                    duration_sec,
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+                synced += 1;
             }
         }
     }
@@ -1361,25 +1357,24 @@ async fn sync_trakt_progress(
         let progress: Vec<bas_common::TraktProgress> =
             shows_resp.json().await.map_err(|e| e.to_string())?;
         for item in progress {
-            if let Some(show) = item.show {
-                if let Some(tmdb_id) = show.ids.tmdb {
-                    if let Some(episode) = item.episode {
-                        let position_sec = (item.progress * 3600.0) as u64; // estimate
-                        let duration_sec = Some(3600);
-                        crate::db::update_progress(
-                            db,
-                            user_id,
-                            tmdb_id,
-                            Some(episode.season),
-                            Some(episode.number),
-                            position_sec,
-                            duration_sec,
-                        )
-                        .await
-                        .map_err(|e| e.to_string())?;
-                        synced += 1;
-                    }
-                }
+            if let Some(show) = item.show
+                && let Some(tmdb_id) = show.ids.tmdb
+                && let Some(episode) = item.episode
+            {
+                let position_sec = (item.progress * 3600.0) as u64; // estimate
+                let duration_sec = Some(3600);
+                crate::db::update_progress(
+                    db,
+                    user_id,
+                    tmdb_id,
+                    Some(episode.season),
+                    Some(episode.number),
+                    position_sec,
+                    duration_sec,
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+                synced += 1;
             }
         }
     }

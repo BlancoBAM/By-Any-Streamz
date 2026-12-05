@@ -1,96 +1,10 @@
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use sqlx::sqlite::SqlitePool;
-use std::str::FromStr;
 use uuid::Uuid;
 
 use bas_common::{
-    Mood, Progress, Rating, Title, TitleKind, TraktTokenResponse, UserRole, WatchlistStatus,
+    Mood, Title, TitleKind, TraktTokenResponse, WatchlistStatus,
 };
-
-pub async fn get_user_by_id(
-    db: &SqlitePool,
-    user_id: Uuid,
-) -> Result<Option<UserRow>, sqlx::Error> {
-    let id_str = user_id.to_string();
-    sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, password_hash, role, parent_pin, trakt_token, trakt_refresh_token, trakt_expires_at, created_at FROM users WHERE id = ?",
-    )
-    .bind(id_str)
-    .fetch_optional(db)
-    .await
-}
-
-pub async fn get_user_by_username(
-    db: &SqlitePool,
-    username: &str,
-) -> Result<Option<UserRow>, sqlx::Error> {
-    sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, password_hash, role, parent_pin, trakt_token, trakt_refresh_token, trakt_expires_at, created_at FROM users WHERE username = ?",
-    )
-    .bind(username)
-    .fetch_optional(db)
-    .await
-}
-
-#[derive(sqlx::FromRow)]
-pub struct UserRow {
-    pub id: String,
-    pub username: String,
-    pub email: Option<String>,
-    pub password_hash: String,
-    pub role: String,
-    pub parent_pin: Option<String>,
-    pub trakt_token: Option<String>,
-    pub trakt_refresh_token: Option<String>,
-    pub trakt_expires_at: Option<String>,
-    pub created_at: String,
-}
-
-pub async fn get_profiles_for_user(
-    db: &SqlitePool,
-    user_id: Uuid,
-) -> Result<Vec<ProfileRow>, sqlx::Error> {
-    let id_str = user_id.to_string();
-    sqlx::query_as::<_, ProfileRow>(
-        "SELECT id, user_id, name, is_kids, pin, created_at FROM profiles WHERE user_id = ?",
-    )
-    .bind(id_str)
-    .fetch_all(db)
-    .await
-}
-
-#[derive(sqlx::FromRow)]
-pub struct ProfileRow {
-    pub id: String,
-    pub user_id: String,
-    pub name: String,
-    pub is_kids: i64,
-    pub pin: Option<String>,
-    pub created_at: String,
-}
-
-pub async fn search_titles(db: &SqlitePool, query: &str) -> Result<Vec<TitleRow>, sqlx::Error> {
-    let like_pattern = format!("%{}%", query);
-    sqlx::query_as::<_, TitleRow>(
-        "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE title LIKE ? LIMIT 20",
-    )
-    .bind(like_pattern)
-    .fetch_all(db)
-    .await
-}
-
-pub async fn get_title_by_id(
-    db: &SqlitePool,
-    tmdb_id: u32,
-) -> Result<Option<TitleRow>, sqlx::Error> {
-    let id = tmdb_id as i64;
-    sqlx::query_as::<_, TitleRow>(
-        "SELECT tmdb_id, kind, title, overview, poster_path, backdrop_path, release_year, rating, runtime, genres FROM titles WHERE tmdb_id = ?",
-    )
-    .bind(id)
-    .fetch_optional(db)
-    .await
-}
 
 #[derive(sqlx::FromRow)]
 pub struct TitleRow {
@@ -185,23 +99,8 @@ pub async fn remove_from_watchlist(
     Ok(())
 }
 
-pub async fn get_watchlist_entry(
-    db: &SqlitePool,
-    user_id: Uuid,
-    tmdb_id: u32,
-) -> Result<Option<WatchlistRow>, sqlx::Error> {
-    let user_id_str = user_id.to_string();
-    let tmdb_id_i64 = tmdb_id as i64;
-    sqlx::query_as::<_, WatchlistRow>(
-        "SELECT user_id, tmdb_id, status, added_at FROM watchlist WHERE user_id = ? AND tmdb_id = ?",
-    )
-    .bind(user_id_str)
-    .bind(tmdb_id_i64)
-    .fetch_optional(db)
-    .await
-}
-
 #[derive(sqlx::FromRow)]
+#[allow(dead_code)]
 pub struct WatchlistRow {
     pub user_id: String,
     pub tmdb_id: i64,
@@ -275,24 +174,8 @@ pub async fn get_all_progress(
     .await
 }
 
-/// Get progress for a specific title (movie or series) - for continue watching
-pub async fn get_title_progress(
-    db: &SqlitePool,
-    user_id: Uuid,
-    tmdb_id: u32,
-) -> Result<Option<ProgressRow>, sqlx::Error> {
-    let user_id_str = user_id.to_string();
-    let tmdb_id_i64 = tmdb_id as i64;
-    sqlx::query_as::<_, ProgressRow>(
-        "SELECT user_id, tmdb_id, season, episode, position_sec, duration_sec, updated_at FROM progress WHERE user_id = ? AND tmdb_id = ? ORDER BY updated_at DESC LIMIT 1",
-    )
-    .bind(user_id_str)
-    .bind(tmdb_id_i64)
-    .fetch_optional(db)
-    .await
-}
-
 #[derive(sqlx::FromRow)]
+#[allow(dead_code)]
 pub struct ProgressRow {
     pub user_id: String,
     pub tmdb_id: i64,
@@ -309,7 +192,7 @@ pub async fn add_rating(
     tmdb_id: u32,
     score: u8,
 ) -> Result<(), sqlx::Error> {
-    if score < 1 || score > 5 {
+    if !(1..=5).contains(&score) {
         return Err(sqlx::Error::Protocol(
             "Rating must be between 1 and 5".into(),
         ));
@@ -346,51 +229,13 @@ pub async fn get_rating(
     .await
 }
 
-/// Get all ratings for a user (for recommendations)
-pub async fn get_all_ratings(
-    db: &SqlitePool,
-    user_id: Uuid,
-) -> Result<Vec<RatingRow>, sqlx::Error> {
-    let user_id_str = user_id.to_string();
-    sqlx::query_as::<_, RatingRow>(
-        "SELECT user_id, tmdb_id, score, rated_at FROM ratings WHERE user_id = ? ORDER BY rated_at DESC",
-    )
-    .bind(user_id_str)
-    .fetch_all(db)
-    .await
-}
-
-/// Get user's ratings with genre info (for genre-based recommendations)
-pub async fn get_ratings_with_genres(
-    db: &SqlitePool,
-    user_id: Uuid,
-) -> Result<Vec<RatingWithGenre>, sqlx::Error> {
-    let user_id_str = user_id.to_string();
-    sqlx::query_as::<_, RatingWithGenre>(
-        "SELECT r.tmdb_id, r.score, r.rated_at, t.genres 
-         FROM ratings r 
-         JOIN titles t ON r.tmdb_id = t.tmdb_id 
-         WHERE r.user_id = ?",
-    )
-    .bind(user_id_str)
-    .fetch_all(db)
-    .await
-}
-
 #[derive(sqlx::FromRow)]
+#[allow(dead_code)]
 pub struct RatingRow {
     pub user_id: String,
     pub tmdb_id: i64,
     pub score: i64,
     pub rated_at: String,
-}
-
-#[derive(sqlx::FromRow)]
-pub struct RatingWithGenre {
-    pub tmdb_id: i64,
-    pub score: i64,
-    pub rated_at: String,
-    pub genres: String,
 }
 
 pub async fn get_source_prefs(
@@ -428,18 +273,11 @@ pub async fn set_source_prefs(
 }
 
 #[derive(sqlx::FromRow)]
+#[allow(dead_code)]
 pub struct SourcePrefRow {
     pub user_id: String,
     pub content_type: String,
     pub ordered_sources: String,
-}
-
-pub async fn get_source_health(db: &SqlitePool) -> Result<Vec<SourceHealthRow>, sqlx::Error> {
-    sqlx::query_as::<_, SourceHealthRow>(
-        "SELECT provider, success_count, fail_count, avg_latency_ms, last_checked FROM source_health",
-    )
-    .fetch_all(db)
-    .await
 }
 
 pub async fn update_source_health(
@@ -475,15 +313,6 @@ pub async fn update_source_health(
     Ok(())
 }
 
-#[derive(sqlx::FromRow)]
-pub struct SourceHealthRow {
-    pub provider: String,
-    pub success_count: i64,
-    pub fail_count: i64,
-    pub avg_latency_ms: i64,
-    pub last_checked: Option<String>,
-}
-
 /// Trakt integration functions
 pub async fn update_user_trakt_tokens(
     db: &SqlitePool,
@@ -513,38 +342,7 @@ pub async fn get_user_trakt_token(
         .bind(user_id_str)
         .fetch_optional(db)
         .await?;
-    Ok(row.map(|r| r.0).flatten())
-}
-
-pub async fn get_user_trakt_refresh_token(
-    db: &SqlitePool,
-    user_id: Uuid,
-) -> Result<Option<String>, sqlx::Error> {
-    let user_id_str = user_id.to_string();
-    let row = sqlx::query_as::<_, (Option<String>,)>(
-        "SELECT trakt_refresh_token FROM users WHERE id = ?",
-    )
-    .bind(user_id_str)
-    .fetch_optional(db)
-    .await?;
-    Ok(row.map(|r| r.0).flatten())
-}
-
-pub async fn get_user_trakt_expires_at(
-    db: &SqlitePool,
-    user_id: Uuid,
-) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
-    let user_id_str = user_id.to_string();
-    let row =
-        sqlx::query_as::<_, (Option<String>,)>("SELECT trakt_expires_at FROM users WHERE id = ?")
-            .bind(user_id_str)
-            .fetch_optional(db)
-            .await?;
-    Ok(row.and_then(|r| r.0).and_then(|s| {
-        DateTime::parse_from_rfc3339(&s)
-            .ok()
-            .map(|dt| dt.with_timezone(&Utc))
-    }))
+    Ok(row.and_then(|r| r.0))
 }
 
 /// Mood preferences
@@ -566,7 +364,7 @@ pub async fn get_user_mood(db: &SqlitePool, user_id: Uuid) -> Result<Option<Mood
         .bind(user_id_str)
         .fetch_optional(db)
         .await?;
-    Ok(row.map(|r| r.0.parse().ok()).flatten())
+    Ok(row.and_then(|r| r.0.parse().ok()))
 }
 
 /// Recommendation functions
@@ -617,7 +415,6 @@ pub async fn get_mood_based_recommendations(
     limit: u32,
 ) -> Result<Vec<RecommendationRow>, sqlx::Error> {
     let user_id_str = user_id.to_string();
-    let mood_str = mood.to_string();
     // Map moods to TMDB genre IDs
     let genre_ids = match mood {
         Mood::Chill => "99,10751,10762",     // Documentary, Family, Kids

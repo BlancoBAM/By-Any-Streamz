@@ -1,11 +1,9 @@
 use crate::ThemeState;
-use crate::ui::*;
 use leptos::*;
-use leptos_router::*;
 
 #[component]
 pub fn SidebarNav() -> impl IntoView {
-    let theme = use_context::<ThemeState>().expect("theme context");
+    let _theme = use_context::<ThemeState>().expect("theme context");
     let (sidebar_open, set_sidebar_open) = create_signal(false);
 
     let toggle_sidebar = move |_| {

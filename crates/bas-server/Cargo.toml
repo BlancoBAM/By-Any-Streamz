@@ -5,7 +5,6 @@ edition = "2024"
 description = "Axum backend API for By Any Streamz (BAS)"
 readme = "../../README.md"
 repository = "https://github.com/BlancoBAM/By-Any-Streamz"
-homepage = "https://github.com/BlancoBAM/By-Any-Streamz"
 documentation = "https://docs.rs/bas-server"
 license = "MIT OR Apache-2.0"
 categories = ["web-programming", "api"]

@@ -1,4 +1,3 @@
-use crate::ThemeState;
 use crate::components::BottomNav;
 use crate::components::SidebarNav;
 use crate::pages::*;

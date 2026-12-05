@@ -1,6 +1,5 @@
 use crate::api::{api_login, api_register};
 use crate::types::{AuthRequest, LoginRequest};
-use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
 
@@ -68,6 +67,7 @@ pub fn Auth() -> impl IntoView {
                 match api_register(req).await {
                     Ok(resp) => {
                         if resp.success {
+                            #[allow(clippy::collapsible_if)]
                             if let Some(token) = resp.token {
                                 if let Some(storage) =
                                     web_sys::window().and_then(|w| w.local_storage().ok().flatten())
@@ -75,10 +75,10 @@ pub fn Auth() -> impl IntoView {
                                     let _ = storage.set_item("auth_token", &token);
                                 }
                             }
-                            navigate("/", Default::default());
                         } else {
                             set_error.set(Some(resp.message));
                         }
+                        navigate("/", Default::default());
                     }
                     Err(e) => set_error.set(Some(e)),
                 }

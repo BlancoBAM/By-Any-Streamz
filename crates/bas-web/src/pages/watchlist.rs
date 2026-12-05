@@ -2,9 +2,8 @@ use crate::api::{fetch_title_detail, fetch_watchlist, remove_from_watchlist};
 use crate::format_year;
 use crate::poster_url;
 use crate::types::{TitleDetail, WatchlistEntry};
-use crate::ui::*;
 use leptos::*;
-use leptos_router::*;
+use leptos_router::{A};
 
 #[component]
 pub fn Watchlist() -> impl IntoView {

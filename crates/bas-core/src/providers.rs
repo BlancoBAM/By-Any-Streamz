@@ -10,16 +10,6 @@ pub struct Provider {
     pub base: &'static str,
 }
 
-fn embed_url(p: &Provider, title: &Title, season: Option<u32>, episode: Option<u32>) -> String {
-    let id = title.tmdb_id;
-    match (title.kind, season, episode) {
-        (TitleKind::Series, Some(s), Some(e)) => {
-            format!("{}/tv/{}/{}-{}", p.base, id, s, e)
-        }
-        _ => format!("{}/movie/{}", p.base, id),
-    }
-}
-
 fn extract_stream(body: &str) -> Option<String> {
     let re = regex::Regex::new(r#"https?://[^\s"'<>]+?\.(m3u8|mp4)[^\s"'<>]*"#).ok()?;
     re.find(body).map(|m| m.as_str().to_string())

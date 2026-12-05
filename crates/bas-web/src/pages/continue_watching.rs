@@ -2,14 +2,13 @@ use crate::api::{fetch_all_progress, fetch_continue_watching};
 use crate::format_year;
 use crate::poster_url;
 use crate::types::{ProgressEntry, RecommendationResponse};
-use crate::ui::*;
 use leptos::*;
 use leptos_router::*;
 
 #[component]
 pub fn ContinueWatching() -> impl IntoView {
     let (items, set_items) = create_signal(Vec::<RecommendationResponse>::new());
-    let (progress, set_progress) = create_signal(Vec::<ProgressEntry>::new());
+    let (_progress, set_progress) = create_signal(Vec::<ProgressEntry>::new());
     let (loading, set_loading) = create_signal(true);
     let (error, set_error) = create_signal(None::<String>);
 
@@ -77,9 +76,9 @@ pub fn ContinueWatching() -> impl IntoView {
                                                 {duration.map(|d| format!(" / {}", format_time(d))).unwrap_or_default()}
                                             </span>
                                         </div>
-                                        {season.map(|s| episode.map(|e| view! {
+                                        {season.and_then(|s| episode.map(|e| view! {
                                             <span class="episode-badge">"S"{s}"E"{e}</span>
-                                        })).flatten()}
+                                        }))}
                                     </div>
                                     <div class="continue-info">
                                         <h3 class="continue-title">{title}</h3>

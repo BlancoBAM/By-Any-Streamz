@@ -6,10 +6,10 @@ use crate::api::{
 use crate::format_year;
 use crate::poster_url;
 use crate::types::{MoodRequest, RecommendationResponse};
-use crate::ui::*;
 use bas_common::Mood;
 use leptos::*;
 use leptos_router::*;
+
 
 #[component]
 pub fn Recommendations() -> impl IntoView {
@@ -180,8 +180,8 @@ pub fn Recommendations() -> impl IntoView {
                     <div class="recommendations-grid">
                         {items.iter().cloned().map(|item| {
                             let prog = item.progress.as_ref();
-                            let position = prog.map(|p| p.position_sec).unwrap_or(0);
-                            let duration = prog.map(|p| p.duration_sec).unwrap_or(None);
+                            let _position = prog.map(|p| p.position_sec).unwrap_or(0);
+                            let _duration = prog.map(|p| p.duration_sec).unwrap_or(None);
                             let progress_pct = prog.map(|p| p.progress_percent).unwrap_or(0.0);
                             let season = prog.and_then(|p| p.season);
                             let episode = prog.and_then(|p| p.episode);
@@ -205,9 +205,9 @@ pub fn Recommendations() -> impl IntoView {
                                         } else {
                                             view! { <div></div> }
                                         }}
-                                        {season.map(|s| episode.map(|e| view! {
+                                        {season.and_then(|s| episode.map(|e| view! {
                                             <span class="episode-badge">"S"{s}"E"{e}</span>
-                                        })).flatten()}
+                                        }))}
                                     </div>
                                     <div class="recommendation-info">
                                         <h3 class="recommendation-title">{title}</h3>
