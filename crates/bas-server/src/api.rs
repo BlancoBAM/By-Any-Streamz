@@ -22,7 +22,9 @@ pub struct SearchResult {
     pub tmdb_id: u32,
     pub kind: String,
     pub title: String,
+    pub overview: Option<String>,
     pub poster_path: Option<String>,
+    pub backdrop_path: Option<String>,
     pub release_year: Option<u16>,
     pub rating: Option<f32>,
 }
@@ -234,7 +236,9 @@ pub async fn trending(
             tmdb_id: r.id,
             kind: "movie".into(),
             title: r.title.unwrap_or_default(),
+            overview: r.overview,
             poster_path: r.poster_path,
+            backdrop_path: r.backdrop_path,
             release_year: r
                 .release_date
                 .as_ref()
@@ -251,7 +255,9 @@ pub async fn trending(
             tmdb_id: r.id,
             kind: "series".into(),
             title: r.name.unwrap_or_default(),
+            overview: r.overview,
             poster_path: r.poster_path,
+            backdrop_path: r.backdrop_path,
             release_year: r
                 .first_air_date
                 .as_ref()
@@ -418,7 +424,9 @@ pub async fn movies_list(
             tmdb_id: r.id,
             kind: "movie".into(),
             title: r.title.unwrap_or_default(),
+            overview: r.overview,
             poster_path: r.poster_path,
+            backdrop_path: r.backdrop_path,
             release_year: r
                 .release_date
                 .as_ref()
@@ -481,7 +489,9 @@ pub async fn tv_list(
             tmdb_id: r.id,
             kind: "series".into(),
             title: r.name.unwrap_or_default(),
+            overview: r.overview,
             poster_path: r.poster_path,
+            backdrop_path: r.backdrop_path,
             release_year: r
                 .first_air_date
                 .as_ref()
@@ -520,7 +530,9 @@ pub async fn search(
                 _ => "movie".into(),
             },
             title: r.title.or(r.name).unwrap_or_default(),
+            overview: r.overview,
             poster_path: r.poster_path,
+            backdrop_path: r.backdrop_path,
             release_year: r
                 .release_date
                 .or(r.first_air_date)

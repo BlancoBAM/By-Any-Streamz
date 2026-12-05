@@ -1,7 +1,7 @@
 use crate::types::{
-    AuthRequest, AuthResponse, LoginRequest, MoodRequest, MoodResponse, ProgressEntry,
-    RecommendationResponse, ReorderSourcesRequest, SearchResult, SourceCandidate, SourceHealth,
-    TitleDetail, TraktSyncResponse, TrendingResponse, WatchlistEntry,
+    AuthRequest, AuthResponse, Genre, ListResponse, LoginRequest, MoodRequest, MoodResponse,
+    ProgressEntry, RecommendationResponse, ReorderSourcesRequest, SearchResult, SourceCandidate,
+    SourceHealth, TitleDetail, TraktSyncResponse, TrendingResponse, WatchlistEntry,
 };
 use gloo_net::http::Request;
 
@@ -280,4 +280,56 @@ pub async fn reorder_sources(req: ReorderSourcesRequest) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+// Browse API (backs the Movies / TV pages)
+fn list_url(base: &str, genre: Option<&str>, sort: Option<&str>, page: Option<u32>) -> String {
+    let mut q: Vec<String> = Vec::new();
+    if let Some(g) = genre.filter(|g| !g.is_empty() && *g != "All") {
+        q.push(format!("genre={}", js_sys::encode_uri_component(g)));
+    }
+    if let Some(s) = sort.filter(|s| !s.is_empty()) {
+        q.push(format!("sort={}", js_sys::encode_uri_component(s)));
+    }
+    if let Some(p) = page {
+        q.push(format!("page={}", p));
+    }
+    if q.is_empty() {
+        base.to_string()
+    } else {
+        format!("{}?{}", base, q.join("&"))
+    }
+}
+
+async fn get_json<T: serde::de::DeserializeOwned>(url: &str) -> Result<T, String> {
+    let resp = Request::get(url)
+        .send()
+        .await
+        .map_err(|e| format!("Request failed: {}", e))?;
+    if !resp.ok() {
+        return Err(format!("HTTP error: {}", resp.status()));
+    }
+    resp.json()
+        .await
+        .map_err(|e| format!("JSON parse failed: {}", e))
+}
+
+pub async fn fetch_movies_list(
+    genre: Option<&str>,
+    sort: Option<&str>,
+    page: Option<u32>,
+) -> Result<ListResponse, String> {
+    get_json(&list_url("/api/movies", genre, sort, page)).await
+}
+
+pub async fn fetch_tv_list(
+    genre: Option<&str>,
+    sort: Option<&str>,
+    page: Option<u32>,
+) -> Result<ListResponse, String> {
+    get_json(&list_url("/api/tv", genre, sort, page)).await
+}
+
+pub async fn fetch_genres() -> Result<Vec<Genre>, String> {
+    get_json("/api/genres").await
 }

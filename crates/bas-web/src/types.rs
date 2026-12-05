@@ -6,7 +6,9 @@ pub struct SearchResult {
     pub tmdb_id: u32,
     pub kind: String,
     pub title: String,
+    pub overview: Option<String>,
     pub poster_path: Option<String>,
+    pub backdrop_path: Option<String>,
     pub release_year: Option<u16>,
     pub rating: Option<f32>,
 }
@@ -233,17 +235,17 @@ pub const MOODS: &[Mood] = &[
 pub fn poster_url(path: Option<&str>, size: &str) -> String {
     match path {
         Some(p) if !p.is_empty() => format!("https://image.tmdb.org/t/p/{}{}", size, p),
-        _ => format!(
-            "https://via.placeholder.com/{}/030612/43c8ff?text=No+Poster",
-            size.replace('w', "")
-        ),
+        _ => {
+            let _ = size;
+            PLACEHOLDER_POSTER.to_string()
+        }
     }
 }
 
 pub fn backdrop_url(path: Option<&str>) -> String {
     match path {
         Some(p) if !p.is_empty() => format!("https://image.tmdb.org/t/p/w1280{}", p),
-        _ => "https://via.placeholder.com/1280x720/030612/43c8ff?text=By+Any+Streamz".to_string(),
+        _ => PLACEHOLDER_BACKDROP.to_string(),
     }
 }
 
@@ -292,3 +294,20 @@ pub struct ListResponse {
     pub page: u32,
     pub total_pages: u32,
 }
+
+/// Client route for a title's detail page ("movie" -> /movie/{id}, anything else -> /tv/{id}).
+pub fn detail_href(kind: &str, tmdb_id: u32) -> String {
+    if kind == "movie" {
+        format!("/movie/{}", tmdb_id)
+    } else {
+        format!("/tv/{}", tmdb_id)
+    }
+}
+
+/// Human label for a title kind.
+pub fn kind_label(kind: &str) -> &'static str {
+    if kind == "movie" { "Movie" } else { "Series" }
+}
+
+const PLACEHOLDER_POSTER: &str = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Crect width='200' height='300' fill='%230a1224'/%3E%3Ctext x='100' y='155' fill='%235a6e96' font-family='sans-serif' font-size='16' text-anchor='middle'%3ENo poster%3C/text%3E%3C/svg%3E";
+const PLACEHOLDER_BACKDROP: &str = "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 720'%3E%3Crect width='1280' height='720' fill='%23030612'/%3E%3C/svg%3E";

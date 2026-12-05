@@ -1,14 +1,12 @@
-use leptos::*;
-use leptos_router::*;
-use crate::ui::*;
-use crate::types::{SearchResult, Genre};
-use crate::api::{fetch_tv_list, fetch_genres};
 use crate::ThemeState;
-use serde::{Deserialize, Serialize};
+use crate::api::{fetch_genres, fetch_tv_list};
+use crate::types::{Genre, SearchResult};
+use crate::ui::*;
+use leptos::*;
 
 #[component]
 pub fn Tv() -> impl IntoView {
-    let theme = use_context::<ThemeState>().expect("theme context");
+    let _theme = use_context::<ThemeState>().expect("theme context");
     let (shows, set_shows) = create_signal::<Vec<SearchResult>>(Vec::new());
     let (genres, set_genres) = create_signal::<Vec<Genre>>(Vec::new());
     let (loading, set_loading) = create_signal(true);
@@ -22,7 +20,7 @@ pub fn Tv() -> impl IntoView {
         let genre = selected_genre.get();
         let sort = selected_sort.get();
         let page_num = page.get();
-        
+
         set_loading.set(true);
         set_error.set(None);
         spawn_local(async move {
@@ -75,20 +73,28 @@ pub fn Tv() -> impl IntoView {
 
     let genre_pills = move || {
         let mut pills = vec![("All".to_string(), None)];
-        pills.extend(genres.get().into_iter().map(|g| (g.name.clone(), Some(g.name.to_lowercase().replace(' ', "-")))));
-        
-        pills.into_iter().map(|(name, slug)| {
-            let is_active = selected_genre.get() == slug;
-            let slug_clone = slug.clone();
-            view! {
-                <button 
-                    class=move || if is_active { "genre-pill active" } else { "genre-pill" }
-                    on:click=move |_| on_genre_change(slug_clone.clone())
-                >
-                    {name}
-                </button>
-            }
-        }).collect::<Vec<_>>()
+        pills.extend(
+            genres
+                .get()
+                .into_iter()
+                .map(|g| (g.name.clone(), Some(g.id.to_string()))),
+        );
+
+        pills
+            .into_iter()
+            .map(|(name, slug)| {
+                let is_active = selected_genre.get() == slug;
+                let slug_clone = slug.clone();
+                view! {
+                    <button
+                        class=move || if is_active { "genre-pill active" } else { "genre-pill" }
+                        on:click=move |_| on_genre_change(slug_clone.clone())
+                    >
+                        {name}
+                    </button>
+                }
+            })
+            .collect::<Vec<_>>()
     };
 
     let sort_options = vec![
@@ -99,29 +105,36 @@ pub fn Tv() -> impl IntoView {
     ];
 
     let show_list = move || {
-        shows.get().into_iter().map(|s| {
-            let poster_path = s.poster_path.clone().unwrap_or_default();
-            let poster = if poster_path.is_empty() {
-                crate::types::poster_url(None, "w500")
-            } else {
-                crate::types::poster_url(Some(&poster_path), "w500")
-            };
-            let rating = s.rating.map(|r| format!("{:.1}", r)).unwrap_or_else(|| "N/A".to_string());
-            let year = s.release_year.map(|y| y.to_string()).unwrap_or_default();
-            view! {
-                <div class="movie-card">
-                    <div class="movie-poster">
-                        <img src=poster alt=format!("{} poster", s.title) loading="lazy" />
-                        <div class="movie-kind-badge">{s.kind}</div>
-                        <div class="movie-rating-badge">{rating}</div>
+        shows
+            .get()
+            .into_iter()
+            .map(|s| {
+                let poster_path = s.poster_path.clone().unwrap_or_default();
+                let poster = if poster_path.is_empty() {
+                    crate::types::poster_url(None, "w500")
+                } else {
+                    crate::types::poster_url(Some(&poster_path), "w500")
+                };
+                let rating = s
+                    .rating
+                    .map(|r| format!("{:.1}", r))
+                    .unwrap_or_else(|| "N/A".to_string());
+                let year = s.release_year.map(|y| y.to_string()).unwrap_or_default();
+                view! {
+                    <div class="movie-card">
+                        <div class="movie-poster">
+                            <img src=poster alt=format!("{} poster", s.title) loading="lazy" />
+                            <div class="movie-kind-badge">{s.kind}</div>
+                            <div class="movie-rating-badge">{rating}</div>
+                        </div>
+                        <div class="movie-info">
+                            <div class="movie-title">{s.title}</div>
+                            <div class="movie-year">{year}</div>
+                        </div>
                     </div>
-                    <div class="movie-info">
-                        <div class="movie-title">{s.title}</div>
-                        <div class="movie-year">{year}</div>
-                    </div>
-                </div>
-            }
-        }).collect::<Vec<_>>()
+                }
+            })
+            .collect::<Vec<_>>()
     };
 
     view! {
@@ -133,7 +146,7 @@ pub fn Tv() -> impl IntoView {
                         {genre_pills}
                     </div>
                     <div class="sort-select">
-                        <select 
+                        <select
                             prop:value=selected_sort
                             on:change=move |ev| {
                                 let value = event_target_value(&ev);
@@ -170,7 +183,7 @@ pub fn Tv() -> impl IntoView {
 
             <Show when=move || page.get() < total_pages.get() && !shows.get().is_empty()>
                 <div class="load-more-container">
-                    <Button class="btn-primary" on_click=Callback::new(load_more) loading=loading.get()>
+                    <Button class="btn-primary" on_click=Callback::new(load_more) disabled=loading>
                         {move || if loading.get() { "Loading..." } else { "Load More" }}
                     </Button>
                 </div>

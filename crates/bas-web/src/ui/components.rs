@@ -126,35 +126,59 @@ pub fn Dialog(
     }
 }
 
+/// Poster card used by every grid and rail. Links to the title's detail page.
 #[component]
-pub fn MovieCard(movie: SearchResult) -> impl IntoView {
-    let poster_path = movie.poster_path.clone().unwrap_or_default();
-    let poster = if poster_path.is_empty() {
-        crate::types::poster_url(None, "w500")
-    } else {
-        crate::types::poster_url(Some(&poster_path), "w500")
-    };
-    let rating = movie
-        .rating
-        .map(|r| format!("{:.1}", r))
-        .unwrap_or_else(|| "N/A".to_string());
+pub fn MovieCard(
+    movie: SearchResult,
+    /// Watch progress 0-100; renders a progress bar when set.
+    #[prop(optional)]
+    progress: Option<f32>,
+) -> impl IntoView {
+    let poster = crate::types::poster_url(movie.poster_path.as_deref(), "w500");
+    let rating = crate::types::format_rating(movie.rating);
     let year = movie
         .release_year
         .map(|y| y.to_string())
         .unwrap_or_default();
-    let kind = movie.kind.clone();
+    let href = crate::types::detail_href(&movie.kind, movie.tmdb_id);
+    let kind = crate::types::kind_label(&movie.kind);
 
     view! {
-        <div class="movie-card">
+        <a class="movie-card" href=href>
             <div class="movie-poster">
-                <img src=poster alt=format!("{} poster", movie.title) />
+                <img src=poster alt=format!("{} poster", movie.title) loading="lazy" />
                 <div class="movie-kind-badge">{kind}</div>
                 <div class="movie-rating-badge">{rating}</div>
+                {progress.map(|p| view! {
+                    <div class="movie-progress" aria-hidden="true">
+                        <span style=format!("width:{:.0}%", p.clamp(0.0, 100.0))></span>
+                    </div>
+                })}
             </div>
             <div class="movie-info">
                 <div class="movie-title">{movie.title}</div>
                 <div class="movie-year">{year}</div>
             </div>
-        </div>
+        </a>
+    }
+}
+
+/// Horizontal, scroll-snapping row of poster cards (Figma OTT "rail").
+#[component]
+pub fn Rail(
+    title: &'static str,
+    #[prop(optional)] subtitle: Option<&'static str>,
+    children: Children,
+) -> impl IntoView {
+    view! {
+        <section class="rail" aria-label=title>
+            <header class="rail-head">
+                <h2>{title}</h2>
+                {subtitle.map(|s| view! { <p>{s}</p> })}
+            </header>
+            <div class="rail-track">
+                {children()}
+            </div>
+        </section>
     }
 }

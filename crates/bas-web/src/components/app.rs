@@ -16,8 +16,8 @@ pub fn App() -> impl IntoView {
                     <main class="app-main">
                         <Routes>
                             <Route path="/" view=Home />
-                            <Route path="/movies" view=Home />
-                            <Route path="/tv" view=Home />
+                            <Route path="/movies" view=Movies />
+                            <Route path="/tv" view=Tv />
                             <Route path="/search" view=Search />
                             <Route path="/movie/:id" view=MovieDetail />
                             <Route path="/tv/:id" view=TvDetail />
