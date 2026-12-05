@@ -1,5 +1,5 @@
 use crate::ThemeState;
-use crate::api::{fetch_search};
+use crate::api::fetch_search;
 use crate::types::SearchResult;
 use crate::ui::{Button, SkeletonGrid};
 use leptos::*;

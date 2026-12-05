@@ -3,7 +3,7 @@ use crate::format_year;
 use crate::poster_url;
 use crate::types::{TitleDetail, WatchlistEntry};
 use leptos::*;
-use leptos_router::{A};
+use leptos_router::A;
 
 #[component]
 pub fn Watchlist() -> impl IntoView {

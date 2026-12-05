@@ -1,7 +1,7 @@
 use crate::types::{
-    AuthRequest, AuthResponse, LoginRequest, MoodRequest, MoodResponse,
-    ProgressEntry, RecommendationResponse, ReorderSourcesRequest, SearchResult, SourceCandidate,
-    SourceHealth, TitleDetail, TraktSyncResponse, TrendingResponse, WatchlistEntry,
+    AuthRequest, AuthResponse, LoginRequest, MoodRequest, MoodResponse, ProgressEntry,
+    RecommendationResponse, ReorderSourcesRequest, SearchResult, SourceCandidate, SourceHealth,
+    TitleDetail, TraktSyncResponse, TrendingResponse, WatchlistEntry,
 };
 use gloo_net::http::Request;
 

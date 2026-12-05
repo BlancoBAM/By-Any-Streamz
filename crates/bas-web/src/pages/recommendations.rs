@@ -10,7 +10,6 @@ use bas_common::Mood;
 use leptos::*;
 use leptos_router::*;
 
-
 #[component]
 pub fn Recommendations() -> impl IntoView {
     let (active_tab, set_active_tab) = create_signal("mood".to_string());

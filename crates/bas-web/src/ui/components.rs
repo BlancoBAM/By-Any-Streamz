@@ -79,11 +79,11 @@ pub fn Button(
 ) -> impl IntoView {
     let cls = class.unwrap_or("btn");
     let is_disabled = disabled.get();
-        let handle_click = move |_| {
-            if !is_disabled {
-                let _ = on_click.as_ref().map(|cb| cb.call(()));
-            }
-        };
+    let handle_click = move |_| {
+        if !is_disabled {
+            let _ = on_click.as_ref().map(|cb| cb.call(()));
+        }
+    };
     view! {
         <button class=cls on:click=handle_click disabled=is_disabled>
             {children()}

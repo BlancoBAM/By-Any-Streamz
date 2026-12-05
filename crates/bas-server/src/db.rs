@@ -2,9 +2,7 @@ use chrono::Utc;
 use sqlx::sqlite::SqlitePool;
 use uuid::Uuid;
 
-use bas_common::{
-    Mood, Title, TitleKind, TraktTokenResponse, WatchlistStatus,
-};
+use bas_common::{Mood, Title, TitleKind, TraktTokenResponse, WatchlistStatus};
 
 #[derive(sqlx::FromRow)]
 pub struct TitleRow {
