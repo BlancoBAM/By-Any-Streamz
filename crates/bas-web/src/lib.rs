@@ -16,8 +16,3 @@ pub mod wasm_hls;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "wasm/hls_stub.rs"]
 pub mod hls_stub;
-
-pub fn main() {
-    console_error_panic_hook::set_once();
-    leptos::mount_to_body(App);
-}
